@@ -27,7 +27,7 @@ FROM ghcr.io/astral-sh/uv:0.9.12-bookworm AS uv
 # STAGE 2: prod stage
 # Only install main dependencies
 # -----------------------------------
-FROM python:3.13-slim-bookworm AS prod
+FROM python:3.14-slim-bookworm AS prod
 RUN apt-get update && apt-get install -y \
     gcc \
     && rm -rf /var/lib/apt/lists/*

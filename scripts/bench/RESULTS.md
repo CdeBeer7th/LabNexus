@@ -271,7 +271,7 @@ largest single cost.
 ## Reproduce
 
 ```bash
-git submodule update --init vendor/labnexus_plate_parsers
+git submodule update --init labnexus_plate_parsers
 docker build --target prod -t labnexus_server:bench .      # or measure :latest
 scripts/bench/run_all.sh scripts/bench/results/$(date +%F) bench
 ```

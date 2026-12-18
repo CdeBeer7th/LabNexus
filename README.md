@@ -4,7 +4,7 @@
 > `git clone --recurse-submodules <url>`, or run
 > `git submodule update --init` in an existing clone.
 >
-> `vendor/labnexus_plate_parsers/` tracks the private package
+> `labnexus_plate_parsers/` tracks the private package
 > [`CdeBeer7th/labnexus_plate_parsers`](https://github.com/CdeBeer7th/labnexus_plate_parsers)
 > on branch `main` — the plate-reader parsers and unified structured schema shared
 > with the [pyProbe](https://github.com/CdeBeer7th/labnexus_pyprobe) bench client,
@@ -99,7 +99,7 @@ flowchart TB
 
 This repo has one git submodule:
 
-- [`vendor/labnexus_plate_parsers/`](https://github.com/CdeBeer7th/labnexus_plate_parsers) — the plate-reader parsers and unified structured schema. **Required to build** — `docker compose build` and `uv sync` both fail without it.
+- [`labnexus_plate_parsers/`](https://github.com/CdeBeer7th/labnexus_plate_parsers) — the plate-reader parsers and unified structured schema. **Required to build** — `docker compose build` and `uv sync` both fail without it.
 
 It is currently a private repository, so cloning it requires access.
 
@@ -111,7 +111,7 @@ cd LabNexus
 Already have a clone without `--recurse-submodules`?
 
 ```bash
-git submodule update --init vendor/labnexus_plate_parsers   # required to build
+git submodule update --init labnexus_plate_parsers   # required to build
 ```
 
 `git submodule status` shows a leading `+` if a submodule checkout has drifted

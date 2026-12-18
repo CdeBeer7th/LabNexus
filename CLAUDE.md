@@ -19,12 +19,12 @@ Work exclusively in these two directories:
 
 Ignore for normal tasks: `ux/` (deprecated CRA frontend), `uui/`, `vite_ui_example/`.
 
-### `vendor/labnexus_plate_parsers/` — git submodule
+### `labnexus_plate_parsers/` — git submodule
 
 The eight plate-reader parsers and the unified structured schema live in the
 private package
 [`CdeBeer7th/labnexus_plate_parsers`](https://github.com/CdeBeer7th/labnexus_plate_parsers),
-vendored here as a submodule on branch `main`. The pyProbe bench client
+included here as a root-level submodule on branch `main`. The pyProbe bench client
 ([`CdeBeer7th/labnexus_pyprobe`](https://github.com/CdeBeer7th/labnexus_pyprobe))
 carries the **same submodule at the same path**, so instrument-side and
 server-side parsing cannot drift. `labnexus_server/web/api/spectrometers/*_parse.py`
@@ -36,27 +36,27 @@ credentials inside `docker build`, while a submodule is already plain files in
 the context. Consequences:
 
 - **`docker compose build` fails on a fresh clone without the submodule** — uv
-  reports `Distribution not found at: file:///app/src/vendor/...`. Run
-  `git submodule update --init vendor/labnexus_plate_parsers` first.
+  reports `Distribution not found at: file:///app/src/labnexus_plate_parsers`. Run
+  `git submodule update --init labnexus_plate_parsers` first.
 - It is part of the build context; only its dev leftovers are excluded (`.venv/`, caches — see `.dockerignore`).
 - The first `uv sync` layer in the `Dockerfile` bind-mounts the directory, since a
   `path` dependency has to be readable before `COPY . .`.
 
 ```bash
-git submodule update --init vendor/labnexus_plate_parsers   # existing clone, first time
-git submodule update --remote vendor/labnexus_plate_parsers # pull latest main into it
+git submodule update --init labnexus_plate_parsers   # existing clone, first time
+git submodule update --remote labnexus_plate_parsers # pull latest main into it
 ```
 
 Changing a parser is two commits (one in the submodule, one here), plus a re-lock —
 and the pointer must be bumped in **both** consumers:
 
 ```bash
-git -C vendor/labnexus_plate_parsers commit -am '...' && git -C vendor/labnexus_plate_parsers push
-uv lock && git add vendor/labnexus_plate_parsers uv.lock && git commit -m 'Bump plate-parsers pointer'
+git -C labnexus_plate_parsers commit -am '...' && git -C labnexus_plate_parsers push
+uv lock && git add labnexus_plate_parsers uv.lock && git commit -m 'Bump plate-parsers pointer'
 # then the same in labnexus_pyprobe
 ```
 
-`uv.lock` records `source = { directory = "vendor/labnexus_plate_parsers" }`, which
+`uv.lock` records `source = { directory = "labnexus_plate_parsers" }`, which
 pins the *path*, not the commit — the submodule pointer is what pins the code, so
 `uv lock` alone will not notice a parser change until the pointer moves.
 

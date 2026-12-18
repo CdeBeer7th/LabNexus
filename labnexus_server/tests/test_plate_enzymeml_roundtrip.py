@@ -321,7 +321,7 @@ def test_hand_edited_export_is_flagged_as_broken_provenance() -> None:
     """A SkanIt workbook whose results sheet was overwritten by hand still maps,
     but the audit says the chain of provenance is broken (parser fallback)."""
     fixture = (
-        ROOT / "vendor" / "labnexus_plate_parsers" / "tests" / "fixtures"
+        ROOT / "labnexus_plate_parsers" / "tests" / "fixtures"
         / "multiskansky_reworked_wessels.xlsx"
     )
     if not fixture.is_file():

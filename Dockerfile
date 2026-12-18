@@ -40,16 +40,16 @@ ENV UV_NO_MANAGED_PYTHON=1
 
 WORKDIR /app/src
 
-# labnexus-plate-parsers is a `path` source pointing at the vendor/ git submodule,
+# labnexus-plate-parsers is a `path` source pointing at a git submodule,
 # so this dependency-only sync has to see its sources too - without the bind mount
-# uv fails with "Distribution not found at: file:///app/src/vendor/...". A fresh
-# clone therefore needs `git submodule update --init vendor/labnexus_plate_parsers`
+# uv fails with "Distribution not found at: file:///app/src/labnexus_plate_parsers". A fresh
+# clone therefore needs `git submodule update --init labnexus_plate_parsers`
 # before `docker compose build`.
 RUN --mount=from=uv,source=/usr/local/bin/uv,target=/bin/uv \
     --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    --mount=type=bind,source=vendor/labnexus_plate_parsers,target=vendor/labnexus_plate_parsers \
+    --mount=type=bind,source=labnexus_plate_parsers,target=labnexus_plate_parsers \
     uv sync --locked --no-install-project --no-dev
 
 COPY . .

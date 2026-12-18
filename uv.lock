@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
@@ -1692,7 +1692,7 @@ wheels = [
 [[package]]
 name = "labnexus-plate-parsers"
 version = "0.1.0"
-source = { directory = "vendor/labnexus_plate_parsers" }
+source = { directory = "labnexus_plate_parsers" }
 dependencies = [
     { name = "openpyxl" },
     { name = "pydantic" },
@@ -1774,7 +1774,7 @@ requires-dist = [
     { name = "httpx-oauth", specifier = ">=0.16.1,<1" },
     { name = "jinja2", specifier = ">=3.1.2,<4" },
     { name = "jsonschema", specifier = ">=4.23" },
-    { name = "labnexus-plate-parsers", directory = "vendor/labnexus_plate_parsers" },
+    { name = "labnexus-plate-parsers", directory = "labnexus_plate_parsers" },
     { name = "loguru", specifier = ">=0.7.3,<1" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },

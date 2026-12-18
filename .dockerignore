@@ -3,10 +3,7 @@
 deploy/
 # Optional local manuscript directory (not part of the server image).
 manuscript/
-# vendor/labnexus_plate_parsers IS needed in the image - it is the source of the
-# labnexus-plate-parsers path dependency. Only its dev leftovers are excluded, and
-# the patterns need `**/` because the bare `.venv`/`.pytest_cache/` entries further
-# down this file are anchored at the context root and would not match under vendor/.
+# Dev leftovers; `**/` because the bare patterns further down are root-anchored.
 **/.venv/
 **/.pytest_cache/
 **/.ruff_cache/

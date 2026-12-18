@@ -1690,27 +1690,6 @@ wheels = [
 ]
 
 [[package]]
-name = "labnexus-plate-parsers"
-version = "0.1.0"
-source = { directory = "vendor/labnexus_plate_parsers" }
-dependencies = [
-    { name = "openpyxl" },
-    { name = "pydantic" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "openpyxl", specifier = ">=3.1" },
-    { name = "pydantic", specifier = ">=2.7,<3" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = ">=8.0" },
-    { name = "ruff", specifier = ">=0.6" },
-]
-
-[[package]]
 name = "labnexus-server"
 version = "0.1.13"
 source = { editable = "." }
@@ -1727,7 +1706,6 @@ dependencies = [
     { name = "httpx-oauth" },
     { name = "jinja2" },
     { name = "jsonschema" },
-    { name = "labnexus-plate-parsers" },
     { name = "loguru" },
     { name = "numpy" },
     { name = "openpyxl" },
@@ -1774,7 +1752,6 @@ requires-dist = [
     { name = "httpx-oauth", specifier = ">=0.16.1,<1" },
     { name = "jinja2", specifier = ">=3.1.2,<4" },
     { name = "jsonschema", specifier = ">=4.23" },
-    { name = "labnexus-plate-parsers", directory = "vendor/labnexus_plate_parsers" },
     { name = "loguru", specifier = ">=0.7.3,<1" },
     { name = "numpy", specifier = ">=2.1" },
     { name = "openpyxl", specifier = ">=3.1.5" },

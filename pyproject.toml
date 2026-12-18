@@ -76,14 +76,8 @@ no-binary-package = [
     # "python-libcombine"
 ]
 
-# Keep this table last in [tool.uv]: a sub-table header ends the parent table,
-# so any bare key placed after it silently belongs to [tool.uv.sources].
-[tool.uv.sources]
-# The `vendor/labnexus_plate_parsers` git submodule, not a published release: the
-# repo is private, so a `git = ...` source would need credentials inside
-# `docker build`, whereas a submodule is already plain files in the build context.
-# Bump it with `git submodule update --remote vendor/labnexus_plate_parsers`.
-labnexus-plate-parsers = { path = "vendor/labnexus_plate_parsers" }
+[tool.hatch.build.targets.wheel]
+packages = ["labnexus_server", "labnexus_plate_parsers"]
 
 
 [tool.mypy]

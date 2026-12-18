@@ -1,5 +1,4 @@
 ### Python template
-# Local untracked manuscript folder (optional, excluded from git and Docker).
 .idea/
 .vscode/
 ./*.code-workspace
@@ -154,7 +153,6 @@ deploy/certs/labnexus.online_private_key.key
 deploy/certs/labnexus.online_ssl_certificate.cer
 local_scripts/
 local_scripts.code-workspace
-manuscript/
 repomix-output.*
 
 node_modules
@@ -193,3 +191,6 @@ skills-lock.json
 
 # GeoLite2 databases: download from MaxMind, do not commit
 *.mmdb
+
+# Local manuscript checkout, not part of the public repository
+manuscript/

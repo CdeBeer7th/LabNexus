@@ -9,7 +9,8 @@
 // those gaps in place, and a human-readable summary of what conversion
 // will/did change automatically.
 
-import { v1ToInternal, internalToV2 } from "./enzymeml-adapter";
+import { v1ToInternal, internalToV2, toFiniteNumber, toUnitDef } from "./enzymeml-adapter";
+import { normalizeV1Identifiers } from "./v1-normalize-ids";
 import type {
     Author,
     Complex,
@@ -24,6 +25,7 @@ import type {
 export type ConversionIssueKind =
     | "no-vessels"
     | "missing-vessel"
+    | "incomplete-vessel"
     | "no-creators"
     | "missing-creator-field";
 
@@ -43,6 +45,7 @@ export interface ConversionIssue {
     speciesId?: string;
     speciesName?: string;
     creatorId?: string;
+    vesselId?: string;
     field?: "given_name" | "family_name" | "mail";
 }
 
@@ -104,6 +107,13 @@ function collectSpeciesNeedingVessel(internal: EnzymeMLDocument): Array<{
     return out;
 }
 
+function isVesselComplete(vessel: Vessel): boolean {
+    return (
+        toFiniteNumber(vessel.volume) !== undefined &&
+        toUnitDef(vessel.unit, vessel.unit_def) !== undefined
+    );
+}
+
 /**
  * Find everything about a v1-sourced document (already normalised to the
  * internal dict format via v1ToInternal) that must be resolved before it can
@@ -145,6 +155,19 @@ export function analyzeConversionRequirements(
         }
     }
 
+    // v1 lets a vessel omit its volume and unit; v2 requires both, and neither
+    // can be made up on the user's behalf.
+    for (const vessel of Object.values(internal.vessels || {})) {
+        if (isVesselComplete(vessel)) continue;
+        issues.push({
+            id: `incomplete-vessel:${vessel.id}`,
+            kind: "incomplete-vessel",
+            severity: "blocking",
+            message: `Vessel "${vessel.name}" needs a volume and a unit.`,
+            vesselId: vessel.id,
+        });
+    }
+
     const creators = Object.values(internal.author ?? internal.creators ?? {});
     if (creators.length === 0) {
         issues.push({
@@ -174,13 +197,20 @@ export function analyzeConversionRequirements(
     return issues;
 }
 
-/** Load a raw v1 document into the internal dict format and analyze it. */
+/**
+ * Load a raw v1 document into the internal dict format, give every entity the
+ * unique id and name v2 requires (see v1-normalize-ids.ts), and analyze it.
+ * `notes` describes the ids and names that had to be filled in; pass them on
+ * to finalizeV1ToV2Conversion.
+ */
 export function beginV1ToV2Conversion(v1Raw: unknown): {
     internal: EnzymeMLDocument;
     issues: ConversionIssue[];
+    notes: string[];
 } {
-    const internal = v1ToInternal(v1Raw);
-    return { internal, issues: analyzeConversionRequirements(internal) };
+    const notes: string[] = [];
+    const internal = normalizeV1Identifiers(v1ToInternal(v1Raw ?? {}), notes);
+    return { internal, issues: analyzeConversionRequirements(internal), notes };
 }
 
 export interface ConversionResult {
@@ -194,9 +224,13 @@ export interface ConversionResult {
  * analyzeConversionRequirements) internal document, collecting an
  * explanation of every automatic change made along the way.
  */
-export function finalizeV1ToV2Conversion(internal: EnzymeMLDocument): ConversionResult {
+export function finalizeV1ToV2Conversion(
+    internal: EnzymeMLDocument,
+    priorNotes: string[] = [],
+): ConversionResult {
     const notes: string[] = [
         'v1 "reactants" are represented in v2 as "small molecules".',
+        ...priorNotes,
     ];
     const document = internalToV2(internal, notes);
     return { document, notes };
@@ -260,6 +294,24 @@ export function addVessel(
     return {
         internal: { ...internal, vessels: { ...(internal.vessels || {}), [id]: newVessel } },
         vesselId: id,
+    };
+}
+
+/** Fill in the volume and unit of a vessel that came without them. */
+export function completeVessel(
+    internal: EnzymeMLDocument,
+    vesselId: string,
+    volume: number,
+    unit: string,
+): EnzymeMLDocument {
+    const entry = internal.vessels?.[vesselId];
+    if (!entry) return internal;
+    return {
+        ...internal,
+        vessels: {
+            ...internal.vessels,
+            [vesselId]: { ...entry, volume, unit, unit_def: undefined },
+        },
     };
 }
 

@@ -25,6 +25,7 @@ import {
     assignVesselToAllUnassigned,
     assignVesselToSpecies,
     beginV1ToV2Conversion,
+    completeVessel,
     finalizeV1ToV2Conversion,
     listCreators,
     setCreatorField,
@@ -175,6 +176,55 @@ function AddCreatorForm({
     );
 }
 
+function CompleteVesselRow({
+    name,
+    volume: initialVolume,
+    unit: initialUnit,
+    onSave,
+}: {
+    name: string;
+    volume?: number | null;
+    unit?: unknown;
+    onSave: (volume: number, unit: string) => void;
+}) {
+    const [volume, setVolume] = useState(initialVolume == null ? "" : String(initialVolume));
+    const [unit, setUnit] = useState(
+        typeof initialUnit === "string" && initialUnit ? initialUnit : "mL",
+    );
+    const canSave =
+        volume.trim() !== "" && Number.isFinite(Number(volume)) && unit.trim() !== "";
+
+    return (
+        <div className="grid grid-cols-[1fr_6rem_6rem_auto] items-center gap-2 text-sm">
+            <span className="truncate">{name}</span>
+            <Input
+                aria-label={`Volume of ${name}`}
+                placeholder="Volume"
+                type="number"
+                value={volume}
+                onChange={(e) => setVolume(e.target.value)}
+                className="h-8 text-xs"
+            />
+            <Input
+                aria-label={`Volume unit of ${name}`}
+                placeholder="Unit"
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                className="h-8 text-xs"
+            />
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={!canSave}
+                onClick={() => onSave(Number(volume), unit.trim())}
+            >
+                Set
+            </Button>
+        </div>
+    );
+}
+
 interface ConvertResult {
     new_id: string;
     file_name: string;
@@ -188,6 +238,8 @@ const ConvertPage = () => {
     const [sourceFileId, setSourceFileId] = useState<string | null>(null);
     const [loadingSource, setLoadingSource] = useState(false);
     const [internalDoc, setInternalDoc] = useState<EnzymeMLDocument | null>(null);
+    // Ids and names that had to be generated when the document was loaded.
+    const [idNotes, setIdNotes] = useState<string[]>([]);
     const [converting, setConverting] = useState(false);
     const [result, setResult] = useState<ConvertResult | null>(null);
     const [drawerErrors, setDrawerErrors] = useState<ValidationError[]>([]);
@@ -220,13 +272,16 @@ const ConvertPage = () => {
         }
         let cancelled = false;
         setLoadingSource(true);
+        // Never leave the previous document convertible under the new file's id.
+        setInternalDoc(null);
         setResult(null);
         setDrawerErrors([]);
         (async () => {
             try {
                 const raw = await fetchOmexData(sourceFileId);
                 if (cancelled) return;
-                const { internal } = beginV1ToV2Conversion(raw);
+                const { internal, notes } = beginV1ToV2Conversion(raw);
+                setIdNotes(notes);
                 setInternalDoc(internal);
             } catch {
                 if (!cancelled) toast.error("Could not load the selected document.");
@@ -247,6 +302,14 @@ const ConvertPage = () => {
         () => issues.filter((i) => i.kind === "no-vessels" || i.kind === "missing-vessel"),
         [issues],
     );
+    const incompleteVessels = useMemo(
+        () =>
+            issues.flatMap((i) => {
+                const vessel = i.vesselId ? internalDoc?.vessels[i.vesselId] : undefined;
+                return i.kind === "incomplete-vessel" && vessel ? [vessel] : [];
+            }),
+        [issues, internalDoc],
+    );
     const creatorIssues = useMemo(
         () => issues.filter((i) => i.kind === "no-creators" || i.kind === "missing-creator-field"),
         [issues],
@@ -261,8 +324,8 @@ const ConvertPage = () => {
     // Preview of what conversion will do — computed even while issues remain
     // outstanding so replicate-expansion/auto-fix counts are visible early.
     const preview = useMemo(
-        () => (internalDoc ? finalizeV1ToV2Conversion(internalDoc) : null),
-        [internalDoc],
+        () => (internalDoc ? finalizeV1ToV2Conversion(internalDoc, idNotes) : null),
+        [internalDoc, idNotes],
     );
     const dynamicNotes = preview ? preview.notes.slice(1) : [];
 
@@ -439,6 +502,14 @@ const ConvertPage = () => {
 
                                     <dl className="flex flex-col gap-3">
                                         <div>
+                                            <dt className="font-medium text-foreground">Identifiers</dt>
+                                            <dd>
+                                                Existing ids are kept. v2 requires a unique id and a name on
+                                                every entry, so where v1 left one out or used it twice, one is
+                                                generated and every reference to it is updated.
+                                            </dd>
+                                        </div>
+                                        <div>
                                             <dt className="font-medium text-foreground">Creators</dt>
                                             <dd>Carried over unchanged — name and email.</dd>
                                         </div>
@@ -487,8 +558,8 @@ const ConvertPage = () => {
                                                 &quot;reactants&quot; in v2 (same stoichiometry data, new
                                                 name — not to be confused with small molecules above). A
                                                 reaction missing a reversible flag defaults to false, and a
-                                                modifier missing a role defaults to &quot;catalyst&quot; —
-                                                both are required by v2 but not always set in v1.
+                                                modifier takes its role from its v1 ontology term, or
+                                                &quot;catalyst&quot; if it has none — both are required by v2 but not always set in v1.
                                             </dd>
                                         </div>
                                         <div>
@@ -500,7 +571,9 @@ const ConvertPage = () => {
                                                 v2&apos;s single top-level parameter list (value, bounds,
                                                 and unit all carried over), and each reaction&apos;s equation
                                                 is linked back to its parameters by name, so nothing is lost
-                                                and every equation keeps working.
+                                                and every equation keeps working. If two reactions use the
+                                                same name for different values, the later one is renamed, in
+                                                its equation too.
                                             </dd>
                                         </div>
                                         <div>
@@ -622,6 +695,36 @@ const ConvertPage = () => {
                                                 </details>
                                             </>
                                         )}
+                                    </CardContent>
+                                </Card>
+                            )}
+
+                            {/* Vessels v1 allowed without a volume or unit */}
+                            {incompleteVessels.length > 0 && (
+                                <Card className="border-amber-500/30 bg-amber-500/5">
+                                    <CardHeader>
+                                        <CardTitle className="text-base flex items-center gap-2">
+                                            <Beaker className="size-4 text-amber-600 dark:text-amber-400" />
+                                            Vessels need a volume
+                                        </CardTitle>
+                                        <CardDescription>
+                                            v2 requires a volume and a unit for every vessel; v1 does not.
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="flex flex-col gap-3">
+                                        {incompleteVessels.map((v) => (
+                                            <CompleteVesselRow
+                                                key={`${sourceFileId}:${v.id}`}
+                                                name={v.name}
+                                                volume={v.volume}
+                                                unit={v.unit}
+                                                onSave={(volume, unit) =>
+                                                    setInternalDoc((prev) =>
+                                                        prev ? completeVessel(prev, v.id, volume, unit) : prev,
+                                                    )
+                                                }
+                                            />
+                                        ))}
                                     </CardContent>
                                 </Card>
                             )}

@@ -77,8 +77,9 @@ const downloadFile = async (file: { id: string; file_name?: string }) => {
     try {
         const response = await fetch("/api/files/download", {
             method: "POST",
-            headers: { "Content-Type": "application/json", credentials: "same-origin" },
-            body: JSON.stringify({ file_id: parseInt(file.id, 10) }),
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ file_id: file.id }),
         });
         if (!response.ok) throw new Error(`Download failed: ${response.statusText}`);
         const blob = await response.blob();
@@ -98,7 +99,8 @@ const downloadFile = async (file: { id: string; file_name?: string }) => {
 const deleteFileApi = async (fileId: string) => {
     const response = await fetch("/api/files/delete", {
         method: "POST",
-        headers: { "Content-Type": "application/json", credentials: "same-origin" },
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify({ id: fileId }),
     });
     if (!response.ok) throw new Error("Failed to delete file");

@@ -2489,7 +2489,8 @@ v2 document from a v1 source and saves it as a **new** file, leaving the origina
 ```mermaid
 flowchart LR
     LOAD[fetchOmexData v1 file] --> INTERNAL[v1ToInternal]
-    INTERNAL --> ANALYZE[analyzeConversionRequirements]
+    INTERNAL --> IDS[normalizeV1Identifiers]
+    IDS --> ANALYZE[analyzeConversionRequirements]
     ANALYZE -->|blocking issues| RESOLVE[User assigns vessels / creators in ConvertPage]
     RESOLVE --> ANALYZE
     ANALYZE -->|clear| BUILD[internalToV2]
@@ -2501,10 +2502,15 @@ flowchart LR
 
 - **Blocking prerequisites** — [`analyzeConversionRequirements`](ui/src/utils/v1-to-v2-convert.ts) flags
   anything v2 requires that v1 doesn't guarantee: every protein/small molecule/complex needs a
-  `vessel_id`, and the document needs at least one creator with a first name, last name, and email.
+  `vessel_id` naming an existing vessel, every vessel needs a volume and unit, and the document needs
+  at least one creator with a first name, last name, and email.
   `ConvertPage` renders these as inline fix-it forms (assign an existing vessel, create a new one,
   fill in creator fields) and disables the Convert button until `analyzeConversionRequirements`
   returns no issues.
+- **Identifiers** — [`normalizeV1Identifiers`](ui/src/utils/v1-normalize-ids.ts) gives every entity the
+  unique `id` and the `name` v2 requires. Existing ids are kept; a missing one falls back to the v1 dict
+  key and otherwise is generated (`p0`, `s1`, …), as is a duplicate (proteins, small molecules and
+  complexes share one id space). Every reference is rewritten to match.
 - **Automatic transformations** — handled by [`internalToV2`](ui/src/utils/enzymeml-adapter.ts), same
   function the live editor uses to normalize v1 data for display:
   - **Replicate expansion** — v2 has no replicate concept (one data series per species per
@@ -2517,9 +2523,14 @@ flowchart LR
     `mmol`/`ml`/`mg`) recognizes them for chart/unit conversion after the round-trip.
   - **Parameter consolidation** — v1's document-level and inline-per-reaction kinetic parameters are
     merged into v2's single top-level parameter list, with each reaction's equation re-linked to its
-    parameters by name.
+    parameters by name. Reactions that use one name for different values keep both: the later one is
+    renamed (`Km_r1`), in its equation too.
+  - **Schema conformance** — nulls, non-numeric points and values outside v2's vocabulary (the v1 data
+    types `feed`/`biomass`, pH outside 0–14) are left out rather than exported. Each change made to a
+    particular document is listed on the page. `npm run check:convert` (in `ui/`) checks all of this
+    against the v2 schema; pass it v1 JSON files to check those as well.
   - Defaults are filled in for fields v2 requires but v1 doesn't always set (`reversible` on
-    reactions, modifier `role`), and v1's "reactants"/"educts" collections are renamed to v2's "small
+    reactions, and modifier `role` where v1's SBO term does not give it), and v1's "reactants"/"educts" collections are renamed to v2's "small
     molecules"/"reactants" — same data, new vocabulary.
 - **Double validation** — the built document is validated client-side against the v2 JSON schema
   ([`getEnzymeMLValidator`](ui/src/utils/jsonschema-enzymeml-validator.ts)) before the network call;

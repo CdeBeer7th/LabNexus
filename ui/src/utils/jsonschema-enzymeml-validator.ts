@@ -566,6 +566,10 @@ function extractValue(node: unknown): unknown {
     }
     const obj = node as Record<string, unknown>;
     if ("@value" in obj) return obj["@value"];
+    // PyEnzyme's contexts declare every collection as `@container: @list`, which
+    // expands to one wrapper node. It stays a list however many items it holds.
+    const list = obj["@list"] ?? obj["@set"];
+    if (Array.isArray(list)) return list.map(extractValue);
     if ("@id" in obj && Object.keys(obj).filter((k) => k !== "@type").length === 1)
         return obj["@id"];
     return flattenExpandedNode(obj);
@@ -1360,6 +1364,13 @@ export const eml_schema = {
                     default: true,
                     description:
                         "Specifies if this parameter is constant. Default is True.",
+                },
+                fit: {
+                    title: "fit",
+                    type: "boolean",
+                    default: true,
+                    description:
+                        "Whether this parameter should be varied or not in the context of an optimization.",
                 },
                 id: {
                     title: "id",

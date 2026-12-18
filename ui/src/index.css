@@ -1,0 +1,511 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Self-hosted fonts. These used to come from fonts.googleapis.com, which
+ * cost a third-party DNS+TLS round trip before first paint and violated the
+ * `font-src 'self'` CSP. @fontsource ships the same OFL-licensed files;
+ * Vite hashes them into /assets so nginx serves them immutable. Only the
+ * weight axis (wght.css) is imported -- the app uses no italics or widths.
+ */
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens — "Notebook" direction.
+ *
+ * One warm-neutral elevation ladder (background → sidebar → card → popover),
+ * one copper accent split from the neutral --primary, three ink levels, and
+ * semantic state colours (success / warning / danger) with matching washes.
+ * State colour goes on text and 1px rings, never as a filled panel behind
+ * body copy — see the `ring-state` utility and the Button `warning` variant.
+ *
+ * Every shadcn token name is kept, so existing components pick the palette up
+ * unchanged; the additions are `--brand*`, `--success*`, `--warning*`,
+ * `--danger*`, `--subtle-foreground`, `--border-soft` and `--raised`.
+ */
+@theme inline {
+    /* "Instrument Sans Variable" is the family name @fontsource-variable registers. */
+    --font-sans: "Instrument Sans Variable", "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* 6 controls · 8 rows and panels · 10–12 cards */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
+    --radius-2xl: 14px;
+    --radius-3xl: 16px;
+    --radius-4xl: 20px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-raised: var(--raised);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-subtle-foreground: var(--subtle-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-brand: var(--brand);
+    --color-brand-foreground: var(--brand-foreground);
+    --color-brand-wash: var(--brand-wash);
+    --color-destructive: var(--destructive);
+    --color-danger: var(--danger);
+    --color-danger-wash: var(--danger-wash);
+    --color-success: var(--success);
+    --color-success-wash: var(--success-wash);
+    --color-warning: var(--warning);
+    --color-warning-wash: var(--warning-wash);
+    --color-border: var(--border);
+    --color-border-soft: var(--border-soft);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+    --shadow-card: var(--shadow-card);
+    --animate-collapsible-down: collapsible-down 0.2s ease-out;
+    --animate-collapsible-up: collapsible-up 0.15s ease-in;
+}
+
+@keyframes collapsible-down {
+    from { height: 0; }
+    to { height: var(--radix-collapsible-content-height); }
+}
+@keyframes collapsible-up {
+    from { height: var(--radix-collapsible-content-height); }
+    to { height: 0; }
+}
+
+:root {
+    --header-height: 3.75rem;
+    --radius: 8px;
+
+    /* Elevation ladder */
+    --background: oklch(0.978 0.006 78);
+    --foreground: oklch(0.205 0.012 55);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.205 0.012 55);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.205 0.012 55);
+    --raised: oklch(0.992 0.004 78);
+
+    /* Accent — copper. --primary is the button you press; --brand is the same
+       hue reserved for identity (active nav, selected rows, links). */
+    --primary: oklch(0.47 0.130 44);
+    --primary-foreground: oklch(1 0 0);
+    --brand: oklch(0.47 0.130 44);
+    --brand-foreground: oklch(1 0 0);
+    --brand-wash: oklch(0.47 0.130 44 / 0.10);
+
+    /* Neutral surfaces for secondary / hover states */
+    --secondary: oklch(0.952 0.009 78);
+    --secondary-foreground: oklch(0.205 0.012 55);
+    --muted: oklch(0.952 0.009 78);
+    --muted-foreground: oklch(0.455 0.014 55);
+    --subtle-foreground: oklch(0.520 0.014 60);
+    --accent: oklch(0.940 0.010 70);
+    --accent-foreground: oklch(0.205 0.012 55);
+
+    /* State */
+    --destructive: oklch(0.53 0.20 25);
+    --danger: oklch(0.53 0.20 25);
+    --danger-wash: oklch(0.53 0.20 25 / 0.10);
+    --success: oklch(0.50 0.11 160);
+    --success-wash: oklch(0.50 0.11 160 / 0.10);
+    --warning: oklch(0.52 0.13 65);
+    --warning-wash: oklch(0.52 0.13 65 / 0.12);
+
+    --border: oklch(0.898 0.010 70);
+    --border-soft: oklch(0.940 0.008 70);
+    --input: oklch(0.898 0.010 70);
+    --ring: oklch(0.62 0.11 48);
+
+    --chart-1: oklch(0.47 0.130 44);
+    --chart-2: oklch(0.50 0.11 160);
+    --chart-3: oklch(0.50 0.12 250);
+    --chart-4: oklch(0.55 0.15 300);
+    --chart-5: oklch(0.55 0.14 20);
+
+    --sidebar: oklch(0.952 0.009 78);
+    --sidebar-foreground: oklch(0.205 0.012 55);
+    --sidebar-primary: oklch(0.47 0.130 44);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.915 0.012 72);
+    --sidebar-accent-foreground: oklch(0.205 0.012 55);
+    --sidebar-border: oklch(0.898 0.010 70);
+    --sidebar-ring: oklch(0.62 0.11 48);
+
+    --shadow-card: 0 1px 3px oklch(0.30 0.02 60 / 0.07), 0 1px 2px oklch(0.30 0.02 60 / 0.05);
+}
+
+/*
+ * "dark" — the truly dark, achromatic mode (the shape of the previous
+ * shadcn dark theme: near-black ground, neutral greys), with the copper
+ * accent and the semantic state colours kept so components behave the same.
+ */
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.245 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --raised: oklch(0.245 0 0);
+
+    --primary: oklch(0.745 0.130 58);
+    --primary-foreground: oklch(0.18 0.03 50);
+    --brand: oklch(0.745 0.130 58);
+    --brand-foreground: oklch(0.18 0.03 50);
+    --brand-wash: oklch(0.745 0.130 58 / 0.14);
+
+    --secondary: oklch(0.245 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.245 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --subtle-foreground: oklch(0.620 0 0);
+    --accent: oklch(0.275 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+
+    --destructive: oklch(0.704 0.191 22.216);
+    --danger: oklch(0.704 0.191 22.216);
+    --danger-wash: oklch(0.704 0.191 22.216 / 0.14);
+    --success: oklch(0.76 0.14 160);
+    --success-wash: oklch(0.76 0.14 160 / 0.14);
+    --warning: oklch(0.83 0.14 84);
+    --warning-wash: oklch(0.83 0.14 84 / 0.14);
+
+    /* Opaque, not the old 10% white hairline. */
+    --border: oklch(0.300 0 0);
+    --border-soft: oklch(0.250 0 0);
+    --input: oklch(0.300 0 0);
+    --ring: oklch(0.556 0 0);
+
+    --chart-1: oklch(0.745 0.130 58);
+    --chart-2: oklch(0.76 0.14 160);
+    --chart-3: oklch(0.72 0.12 250);
+    --chart-4: oklch(0.74 0.15 300);
+    --chart-5: oklch(0.72 0.15 20);
+
+    --sidebar: oklch(0.170 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.745 0.130 58);
+    --sidebar-primary-foreground: oklch(0.18 0.03 50);
+    --sidebar-accent: oklch(0.245 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(0.300 0 0);
+    --sidebar-ring: oklch(0.556 0 0);
+
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(1 0 0 / 0.03);
+}
+
+/*
+ * "gruvbox" — the warm dark mode from the Notebook design direction. Applied
+ * together with `.dark` (the provider adds both classes) so every `dark:`
+ * variant still fires; this block only re-tints the tokens.
+ */
+.gruvbox {
+    --background: oklch(0.162 0.006 60);
+    --foreground: oklch(0.970 0.004 70);
+    --card: oklch(0.206 0.008 60);
+    --card-foreground: oklch(0.970 0.004 70);
+    --popover: oklch(0.246 0.010 60);
+    --popover-foreground: oklch(0.970 0.004 70);
+    --raised: oklch(0.246 0.010 60);
+
+    --primary: oklch(0.745 0.130 58);
+    --primary-foreground: oklch(0.18 0.03 50);
+    --brand: oklch(0.745 0.130 58);
+    --brand-foreground: oklch(0.18 0.03 50);
+    --brand-wash: oklch(0.745 0.130 58 / 0.14);
+
+    --secondary: oklch(0.246 0.010 60);
+    --secondary-foreground: oklch(0.970 0.004 70);
+    --muted: oklch(0.246 0.010 60);
+    --muted-foreground: oklch(0.780 0.010 70);
+    --subtle-foreground: oklch(0.640 0.012 70);
+    --accent: oklch(0.275 0.010 60);
+    --accent-foreground: oklch(0.970 0.004 70);
+
+    --destructive: oklch(0.72 0.17 25);
+    --danger: oklch(0.72 0.17 25);
+    --danger-wash: oklch(0.72 0.17 25 / 0.14);
+    --success: oklch(0.76 0.14 160);
+    --success-wash: oklch(0.76 0.14 160 / 0.14);
+    --warning: oklch(0.83 0.14 84);
+    --warning-wash: oklch(0.83 0.14 84 / 0.14);
+
+    /* Opaque, not a 10% white hairline — a translucent border disappears over
+       --card and doubles up where panels overlap. */
+    --border: oklch(0.308 0.010 60);
+    --border-soft: oklch(0.255 0.009 60);
+    --input: oklch(0.308 0.010 60);
+    --ring: oklch(0.62 0.11 58);
+
+    --chart-1: oklch(0.745 0.130 58);
+    --chart-2: oklch(0.76 0.14 160);
+    --chart-3: oklch(0.72 0.12 250);
+    --chart-4: oklch(0.74 0.15 300);
+    --chart-5: oklch(0.72 0.15 20);
+
+    --sidebar: oklch(0.186 0.008 60);
+    --sidebar-foreground: oklch(0.970 0.004 70);
+    --sidebar-primary: oklch(0.745 0.130 58);
+    --sidebar-primary-foreground: oklch(0.18 0.03 50);
+    --sidebar-accent: oklch(0.246 0.010 60);
+    --sidebar-accent-foreground: oklch(0.970 0.004 70);
+    --sidebar-border: oklch(0.308 0.010 60);
+    --sidebar-ring: oklch(0.62 0.11 58);
+
+    --shadow-card: 0 1px 2px oklch(0 0 0 / 0.45), 0 0 0 1px oklch(1 0 0 / 0.03);
+}
+
+/*
+ * Messenger — the stock shadcn "neutral" palette, scoped to the messages page:
+ * white surfaces in light mode, near-black in dark, with the copper accent and
+ * the warm off-white swapped out. Tailwind's colour utilities read these
+ * custom properties at the element, so the override cascades to every
+ * component rendered inside. `.dark .messenger-theme` outranks `.gruvbox` on
+ * specificity, so the warm dark variant is neutralised there too.
+ */
+.messenger-theme {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --raised: oklch(0.97 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --brand: oklch(0.205 0 0);
+    --brand-foreground: oklch(0.985 0 0);
+    --brand-wash: oklch(0.97 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --subtle-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --border-soft: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --shadow-card: none;
+}
+
+.dark .messenger-theme {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --raised: oklch(0.269 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --brand: oklch(0.922 0 0);
+    --brand-foreground: oklch(0.205 0 0);
+    --brand-wash: oklch(0.269 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --subtle-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --border-soft: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+}
+
+/*
+ * Utilities shadcn's MessageScroller relies on (ui/message-scroller.tsx) that
+ * are not part of Tailwind core or the imported shadcn stylesheet.
+ */
+@utility scroll-fade-b {
+    mask-image: linear-gradient(to bottom, black calc(100% - 1.5rem), transparent);
+}
+@utility scrollbar-thin {
+    scrollbar-width: thin;
+}
+@utility scrollbar-none {
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+@utility scrollbar-gutter-stable {
+    scrollbar-gutter: stable;
+}
+@utility contain-content {
+    contain: content;
+}
+
+/*
+ * CapJS widget — it renders inside a shadow root and only reads these custom
+ * properties, so without them it is a light-only #fdfdfd box in every theme.
+ * Map it onto the tokens Input uses so it sits in a form like a control.
+ */
+cap-widget {
+    --cap-background: var(--card);
+    --cap-border-color: var(--input);
+    --cap-border-radius: calc(var(--radius) - 2px);
+    --cap-color: var(--foreground);
+    --cap-font: var(--font-sans);
+    --cap-checkbox-background: var(--background);
+    --cap-checkbox-border: 1px solid var(--input);
+    --cap-checkbox-border-radius: 4px;
+    --cap-spinner-color: var(--primary);
+    --cap-spinner-background-color: var(--border);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+    code, kbd, pre, samp {
+        font-family: var(--font-mono);
+    }
+}
+
+/*
+ * Data typography: identifiers, concentrations, R², accession numbers and
+ * counts align when they share a mono face and tabular figures.
+ */
+@utility font-data {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+}
+@utility shadow-card {
+    box-shadow: var(--shadow-card);
+}
+
+/*
+ * State rings — ink plus wash plus a 1px inset ring in the current colour,
+ * never a filled panel. Inside an already-washed container (a selected row)
+ * give the chip an opaque `bg-card` ground instead, so two washes never
+ * composite over each other.
+ */
+@utility ring-state {
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/*
+ * Off-screen document sections skip layout and paint entirely — the
+ * cheapest fix for a long Canvas. `contain-intrinsic-size` reserves a
+ * plausible height so the scrollbar doesn't jump as sections come in.
+ */
+@utility content-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
+}
+
+/*
+ * Auto-hiding scrollbar for the sidebar's scrollable workspace list — stays
+ * invisible at rest and only appears (thin, low-contrast) while hovered or
+ * focused within, fading back out once you leave. The gutter width
+ * (scrollbar-width: thin / 6px) stays constant in both states, so revealing
+ * it never shifts the buttons next to it.
+ */
+.sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+}
+.sidebar-scroll:hover,
+.sidebar-scroll:focus-within {
+    scrollbar-color: var(--sidebar-border) transparent;
+}
+.sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+.sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    border-radius: 9999px;
+    transition: background-color 0.1s ease-out;
+}
+.sidebar-scroll:hover::-webkit-scrollbar-thumb,
+.sidebar-scroll:focus-within::-webkit-scrollbar-thumb {
+    background-color: var(--sidebar-border);
+}
+/* In the icon rail there is no room for a gutter: 3rem minus padding is
+   exactly one button. The list still scrolls; the bar just is not drawn. */
+[data-collapsible="icon"] .sidebar-scroll {
+    scrollbar-width: none;
+}
+[data-collapsible="icon"] .sidebar-scroll::-webkit-scrollbar {
+    width: 0;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: var(--sidebar-ring);
+}
+
+/*
+ * Thin, theme-aware scrollbar for the main content scroller. Native overflow
+ * replaces the Radix ScrollArea there so `position: sticky` descendants and
+ * `getScrollParent` see a real scroll container with no measurement wrapper.
+ */
+.content-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+.content-scroll::-webkit-scrollbar {
+    width: 10px;
+}
+.content-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.content-scroll::-webkit-scrollbar-thumb {
+    background-color: var(--border);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+/*
+ * shadcn/Radix ScrollArea wraps its children in an inline `display: table`
+ * div for content-size measurement — that table formatting context breaks
+ * `position: sticky` on descendants (DocsLayout's rail). The dashboard no
+ * longer uses ScrollArea, but the docs page still does.
+ */
+[data-radix-scroll-area-viewport] > div {
+    display: block !important;
+}

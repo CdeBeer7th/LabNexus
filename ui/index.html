@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/staticz/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LabNexus</title>
+    <!-- Fonts are self-hosted (@fontsource, imported in src/index.css) and
+         served from /assets with the rest of the bundle: no third-party
+         request on first paint, and font-src 'self' in the CSP holds. -->
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- No inline scripts here: the CSP is script-src 'self' with no nonce or
+         hash. window.CAP_CUSTOM_WASM_URL is set by src/cap-wasm-url.ts. -->
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

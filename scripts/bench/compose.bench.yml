@@ -1,0 +1,65 @@
+# Isolated benchmark stack — its own compose project, no Traefik, no mail, no
+# production .env. Run it beside a live deployment without touching it:
+#
+#   docker compose -p labnexus-bench -f scripts/bench/compose.bench.yml up -d
+#
+# The api is published on 127.0.0.1:${BENCH_PORT:-18000} only.
+name: labnexus-bench
+
+services:
+  api:
+    image: labnexus_server:${LABNEXUS_SERVER_VERSION:-latest}
+    shm_size: 1gb
+    ports:
+      - "127.0.0.1:${BENCH_PORT:-18000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      LABNEXUS_SERVER_HOST: 0.0.0.0
+      LABNEXUS_SERVER_ENVIRONMENT: prod
+      LABNEXUS_SERVER_LOG_LEVEL: WARNING
+      LABNEXUS_SERVER_WORKERS_COUNT: ${BENCH_WORKERS:-3}
+      LABNEXUS_SERVER_REDIS_URL: redis://valkey:6379/0
+      LABNEXUS_SERVER_DB_HOST: db
+      LABNEXUS_SERVER_USERS_SECRET: bench-users-secret-not-for-production-0123456789
+      LABNEXUS_SERVER_SHARE_TOKEN_SECRET: bench-share-secret-not-for-production-0123456789
+      LABNEXUS_SERVER_ADMIN_EMAIL: bench-admin@example.org
+      LABNEXUS_SERVER_ADMIN_PASSWORD: Kinetic-Vortex-7319!
+      # Phase 1 (setup) runs with CAP off so scripted login needs no PoW token;
+      # phase 2 (measurement) turns on the same per-request reverify path that
+      # production runs, with the rate cap lifted so load does not trip it.
+      LABNEXUS_SERVER_CAP_ENABLED: ${BENCH_CAP:-false}
+      LABNEXUS_SERVER_CAP_REGION_CHECK_ENABLED: ${BENCH_CAP:-false}
+      LABNEXUS_SERVER_CAP_RATE_LIMIT_MAX_REQUESTS: "100000000"
+      LABNEXUS_SERVER_LOGIN_MAX_FAILURES: "1000"
+
+  valkey:
+    image: valkey/valkey:9-alpine
+    command: valkey-server --save "" --loglevel warning --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s   # as production (compose.yml)
+      timeout: 3s
+      retries: 5
+
+  db:
+    image: postgres:16-bookworm
+    hostname: db
+    environment:
+      POSTGRES_PASSWORD: labnexus_server
+      POSTGRES_USER: labnexus_server
+      POSTGRES_DB: labnexus_server
+    volumes:
+      - bench-db-data:/var/lib/postgresql/data
+      - ../../deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "labnexus_server"']
+      interval: 2s   # as production (compose.yml)
+      timeout: 3s
+      retries: 40
+
+volumes:
+  bench-db-data:

@@ -1,0 +1,195 @@
+### Python template
+# Local untracked manuscript folder (optional, excluded from git and Docker).
+.idea/
+.vscode/
+./*.code-workspace
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+# C extensions
+*.so
+
+# Distribution / packaging
+.jupyter_venv/
+.virtual_documents/
+.Python
+build/
+develop-eggs/
+downloads/
+eggs/
+.eggs/
+lib/
+!ui/src/lib/
+!ui/src/lib/**
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.tmp
+# PyInstaller
+#  Usually these files are written by a python script from a template
+#  before PyInstaller builds the exe, so as to inject date/other infos into it.
+*.manifest
+*.spec
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+cover/
+
+# Translations
+*.mo
+*.pot
+
+# Django stuff:
+*.log
+local_settings.py
+*.sqlite3
+*.sqlite3-journal
+
+# Flask stuff:
+instance/
+.webassets-cache
+
+# Scrapy stuff:
+.scrapy
+
+# Sphinx documentation
+docs/_build/
+
+# PyBuilder
+.pybuilder/
+target/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# pyenv
+#   For a library or package, you might want to ignore these files since the code is
+#   intended to run in multiple environments; otherwise, check them in:
+# .python-version
+
+# pipenv
+#   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.
+#   However, in case of collaboration, if having platform-specific dependencies or dependencies
+#   having no cross-platform support, pipenv may install dependencies that don't work, or not
+#   install all needed dependencies.
+#Pipfile.lock
+
+# PEP 582; used by e.g. github.com/David-OConnor/pyflow
+__pypackages__/
+
+# Celery stuff
+celerybeat-schedule
+celerybeat.pid
+
+# SageMath parsed files
+*.sage.py
+
+# Environments
+.env*
+!.env.example
+!development_example.env
+!production_example.env
+!vite_ui_example/.env.example
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Spyder project settings
+.spyderproject
+.spyproject
+
+# Rope project settings
+.ropeproject
+
+# mkdocs documentation
+/site
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Pyre type checker
+.pyre/
+
+# pytype static type analyzer
+.pytype/
+
+# Cython debug symbols
+cython_debug/
+
+
+labnexus_server/web/api/userfiles/pyprobe
+deploy/certs/labnexus.online_private_key.key
+deploy/certs/labnexus.online_ssl_certificate.cer
+local_scripts/
+local_scripts.code-workspace
+manuscript/
+repomix-output.*
+
+node_modules
+deploy\certs
+*/certs/*
+deploy/certs/
+letsencrypt/
+# `*/certs/*` above does NOT cover this: a `*` never matches across a `/`, so
+# that pattern only reaches one directory deep (deploy/certs/x), not
+# deploy/postal/certs/x. traefik-certs-dumper writes the live TLS private key
+# for mail.labnexus.africa here, so without this rule `git add -A` stages it.
+deploy/postal/certs/
+# docker-mailserver's mailbox data, logs, and account credential hashes
+# (postfix-accounts.cf) -- same reasoning as deploy/postal/certs/ above.
+deploy/mailserver/data/
+# Any private key or certificate material, wherever it lands.
+# deploy/postal/config/signing.key stays on disk because the mail tier
+# bind-mounts it.
+*.key
+*.pem
+*.cer
+*.crt
+*.p12
+*.pfx
+.jupyter_venv/
+.virtual_documents/
+.claude/
+.mcp.json
+package.json
+package-lock.json
+skills-lock.json
+.ruff_cache/
+
+# LibreOffice/OpenOffice lock files (created when a fixture is opened for inspection)
+.~lock.*#
+
+# GeoLite2 databases: download from MaxMind, do not commit
+*.mmdb

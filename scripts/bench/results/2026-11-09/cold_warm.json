@@ -1,0 +1,42 @@
+[
+  {
+    "mode": "warm",
+    "started_utc": 1794246101.2617176,
+    "compose_up_to_db_healthy_s": 3.2985957369673997,
+    "compose_up_to_api_container_running_s": 7.17642504198011,
+    "compose_up_to_first_200_s": 13.745840490970295,
+    "api_boot_s": 6.569415448990185
+  },
+  {
+    "mode": "warm",
+    "started_utc": 1794246116.787689,
+    "compose_up_to_db_healthy_s": 3.3422045140177943,
+    "compose_up_to_api_container_running_s": 7.129569551034365,
+    "compose_up_to_first_200_s": 13.624485484033357,
+    "api_boot_s": 6.4949159329989925
+  },
+  {
+    "mode": "warm",
+    "started_utc": 1794246134.3185666,
+    "compose_up_to_db_healthy_s": 3.3068179569672793,
+    "compose_up_to_api_container_running_s": 7.197365653002635,
+    "compose_up_to_first_200_s": 13.80169070896227,
+    "api_boot_s": 6.6043250559596345
+  },
+  {
+    "mode": "warm",
+    "started_utc": 1794246149.994747,
+    "compose_up_to_db_healthy_s": 3.3238490949734114,
+    "compose_up_to_api_container_running_s": 7.191577592981048,
+    "compose_up_to_first_200_s": 13.65600739698857,
+    "api_boot_s": 6.464429804007523
+  },
+  {
+    "mode": "warm",
+    "started_utc": 1794246166.6790798,
+    "compose_up_to_db_healthy_s": 3.2709284250158817,
+    "compose_up_to_api_container_running_s": 7.262373639037833,
+    "compose_up_to_first_200_s": 13.778153960010968,
+    "api_boot_s": 6.5157803209731355
+  }
+]

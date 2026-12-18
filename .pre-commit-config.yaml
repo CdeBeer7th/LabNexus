@@ -1,0 +1,98 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+#
+# Install with:       uv run pre-commit install
+# Run on everything:  uv run pre-commit run --all-files
+#
+# ruff and mypy run as *local* hooks via `uv run` rather than via their upstream
+# mirror repos, so they always use the exact versions in uv.lock (ruff 0.15.15,
+# mypy 1.20.2) and the config in pyproject.toml. This project is uv-only.
+
+# Scratch and deprecated trees. files/notebooks holds shell snippets saved with
+# a .py extension (check-ast cannot parse them); ux/, uui/ and vite_ui_example/
+# are the deprecated frontends called out in CLAUDE.md.
+exclude: |
+  (?x)^(
+    files/notebooks/|
+    ux/|
+    uui/|
+    vite_ui_example/
+  )
+
+repos:
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: v6.0.0
+  hooks:
+  - id: check-ast
+  # trailing-whitespace and end-of-file-fixer rewrite files in place, so they
+  # are kept away from instrument fixtures (files/readers/ is byte-sensitive
+  # sample data), vendored assets, and upstream spec copies.
+  - id: trailing-whitespace
+    exclude: &whitespace_sensitive |
+      (?x)^(
+        files/|
+        labnexus_server/static/|
+        labnexus_server/db/chebi_db/|
+        ui/src/specs/
+      )
+  - id: end-of-file-fixer
+    exclude: *whitespace_sensitive
+  # NOTE: `mixed-line-ending` is deliberately NOT enabled. The instrument
+  # fixtures under files/readers/ are CRLF and the parsers depend on it
+  # (spectramax_190_parse.py does `text.split("\r\n")`), so normalising to LF
+  # would silently break spectrometer parsing.
+  - id: check-toml
+  - id: check-yaml
+    # --unsafe: syntax-only. Compose files use Compose-specific tags (`!reset`
+    # in deploy/compose.dev.yml) that a strict loader has no constructor for.
+    args: [--unsafe, --allow-multiple-documents]
+  - id: check-json
+    # tsconfig files are JSONC (comments + trailing commas) — valid for tsc,
+    # not for a strict JSON parser.
+    exclude: ^ui/tsconfig.*\.json$
+  - id: check-merge-conflict
+  - id: check-case-conflict
+  - id: check-added-large-files
+    args: [--maxkb=1024]
+  # No exclusions: deploy/postal/config/signing.key is untracked and covered
+  # by the *.key rule in .gitignore, so this hook now guards every path.
+  - id: detect-private-key
+
+- repo: local
+  hooks:
+  - id: ruff-check
+    name: ruff check
+    entry: uv run ruff check --force-exclude --fix
+    language: system
+    types_or: [python, pyi]
+    require_serial: true
+
+  - id: ruff-format
+    name: ruff format
+    entry: uv run ruff format --force-exclude
+    language: system
+    types_or: [python, pyi]
+    require_serial: true
+
+  # mypy needs the whole package for a meaningful result and is too slow to run
+  # on every commit, so it is opt-in:
+  #   uv run pre-commit run --hook-stage manual mypy
+  - id: mypy
+    name: mypy (manual)
+    entry: uv run mypy labnexus_server
+    language: system
+    types: [python]
+    pass_filenames: false
+    require_serial: true
+    stages: [manual]
+
+  # Frontend type safety; only fires when something under ui/ changes.
+  #   uv run pre-commit run --hook-stage manual ui-typecheck
+  - id: ui-typecheck
+    name: ui typecheck (manual)
+    entry: bash -c 'cd ui && npm run typecheck'
+    language: system
+    files: ^ui/
+    pass_filenames: false
+    require_serial: true
+    stages: [manual]

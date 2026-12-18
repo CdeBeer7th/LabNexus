@@ -1,0 +1,49 @@
+{
+  "parse": [],
+  "probe": [
+    {
+      "scenario": "upload",
+      "heavy_clients": 4,
+      "health_only": true,
+      "probe": {
+        "health": {
+          "n": 72,
+          "p50_ms": 268.4,
+          "p95_ms": 346.0,
+          "p99_ms": 491.44,
+          "max_ms": 662.58
+        }
+      },
+      "heavy": {
+        "n": 221,
+        "p50_ms": 335.74,
+        "p95_ms": 510.06,
+        "p99_ms": 710.05,
+        "max_ms": 716.52,
+        "throughput_rps": 11.01
+      }
+    },
+    {
+      "scenario": "export",
+      "heavy_clients": 4,
+      "health_only": true,
+      "probe": {
+        "health": {
+          "n": 14,
+          "p50_ms": 1672.2,
+          "p95_ms": 2157.43,
+          "p99_ms": 2208.52,
+          "max_ms": 2221.29
+        }
+      },
+      "heavy": {
+        "n": 45,
+        "p50_ms": 1810.71,
+        "p95_ms": 2767.61,
+        "p99_ms": 2969.42,
+        "max_ms": 2970.12,
+        "throughput_rps": 2.09
+      }
+    }
+  ]
+}

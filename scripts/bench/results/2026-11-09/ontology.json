@@ -1,0 +1,66 @@
+[
+  {
+    "source": "ChEBI via OLS4 (search + 8 term fetches)",
+    "queries": [
+      "glucose",
+      "NADH",
+      "ethanol"
+    ],
+    "errors": 1,
+    "n": 29,
+    "mean_ms": 7592.33,
+    "p50_ms": 7252.81,
+    "p95_ms": 16477.52,
+    "p99_ms": 19098.66,
+    "min_ms": 1320.38,
+    "max_ms": 19857.47
+  },
+  {
+    "source": "PubChem (exact||word CIDs -> properties -> synonyms)",
+    "queries": [
+      "glucose",
+      "NADH",
+      "ethanol"
+    ],
+    "errors": 0,
+    "n": 30,
+    "mean_ms": 3280.5,
+    "p50_ms": 2970.27,
+    "p95_ms": 5765.79,
+    "p99_ms": 6637.96,
+    "min_ms": 1141.83,
+    "max_ms": 6870.77
+  },
+  {
+    "source": "UniProtKB search",
+    "queries": [
+      "alcohol dehydrogenase",
+      "laccase",
+      "beta-galactosidase"
+    ],
+    "errors": 0,
+    "n": 30,
+    "mean_ms": 951.11,
+    "p50_ms": 959.18,
+    "p95_ms": 1368.91,
+    "p99_ms": 2116.85,
+    "min_ms": 380.69,
+    "max_ms": 2410.88
+  },
+  {
+    "source": "Rhea search",
+    "queries": [
+      "alcohol dehydrogenase",
+      "laccase",
+      "glucose"
+    ],
+    "errors": 0,
+    "n": 30,
+    "mean_ms": 570.79,
+    "p50_ms": 553.72,
+    "p95_ms": 771.16,
+    "p99_ms": 2044.54,
+    "min_ms": 259.37,
+    "max_ms": 2543.92
+  }
+]

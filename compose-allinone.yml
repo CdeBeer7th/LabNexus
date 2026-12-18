@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------------------
+# All-in-one convenience stack: proxy + app + mail in a single project.
+#
+#   docker compose -f compose-allinone.yml up -d
+#
+# This file intentionally contains NO service definitions. It composes the three
+# real files below, so there is exactly one definition of every service and
+# nothing can drift between the split and combined forms:
+#
+#   compose-proxy.yml  Traefik  (owns traefik-shared, :80/:443/:465, ACME)
+#   compose.yml        api, ui, web, cap, cap-valkey, db
+#   compose-mail.yml   Postal + postal-relay + traefik-certs-dumper
+#
+# Use the individual files instead when you want to restart one tier without
+# touching the others -- e.g. `docker compose -f compose-mail.yml restart` while
+# the web app keeps serving:
+#
+#   docker compose -f compose-proxy.yml up -d
+#   docker compose up -d
+#   docker compose -f compose-mail.yml up -d
+#
+# This project name is shared with compose.yml on purpose, so the app tier
+# (api, ui, web, cap, cap-valkey, db -- the only services without a fixed
+# container_name) resolves to the SAME containers in both forms and can no
+# longer be started twice. Previously this file produced labnexus-api-1 while
+# `docker compose up` produced labnexus-app-api-1, and nothing stopped both from
+# running at once.
+#
+# The proxy and mail tiers keep their own project names in split mode, but every
+# service in them pins container_name, so a second copy fails loudly on the name
+# collision rather than starting silently. The one exception is postal-worker,
+# which is deliberately unpinned so it can be scaled -- running compose-mail.yml
+# and this file together still yields two workers on one queue. Postal locks
+# queued messages, so that is safe, just wasteful.
+#
+# Still pick one mode and stick to it: the two forms fight over the same host
+# ports (:80, :443, :465, :25, :587) and named volumes.
+# ---------------------------------------------------------------------------
+name: labnexus
+
+include:
+  - compose-proxy.yml
+  - compose.yml
+  - compose-mail.yml
+
+networks:
+  # compose.yml and compose-mail.yml declare traefik-shared `external: true`
+  # (compose-proxy.yml owns it in split mode), and include-merging lets that win
+  # -- which would make this file refuse to start unless the network already
+  # existed. Overriding it back to external:false here keeps the all-in-one
+  # self-sufficient: it creates the network itself, exactly as before the split.
+  traefik-shared:
+    name: traefik-shared
+    external: false

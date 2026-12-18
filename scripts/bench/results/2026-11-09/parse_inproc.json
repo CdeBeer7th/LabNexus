@@ -1,0 +1,66 @@
+[
+  {
+    "file": "sample_spectrostar_nano.xlsx",
+    "model": "BMG Labtech SPECTROStar Nano",
+    "bytes": 5567,
+    "json_bytes": 3284,
+    "p50_ms": 3.76,
+    "p95_ms": 4.19
+  },
+  {
+    "file": "SLA01P01_OD.xlsx",
+    "model": "Tecan Magellan",
+    "bytes": 18990,
+    "json_bytes": 12518,
+    "p50_ms": 17.02,
+    "p95_ms": 18.81
+  },
+  {
+    "file": "Multiskan Sky.xlsx",
+    "model": "ThermoFischer Multiskan SkyHigh",
+    "bytes": 31538,
+    "json_bytes": 16836,
+    "p50_ms": 36.93,
+    "p95_ms": 43.14
+  },
+  {
+    "file": "NAD1.xlsx",
+    "model": "Tecan Spark",
+    "bytes": 51899,
+    "json_bytes": 51428,
+    "p50_ms": 15.51,
+    "p95_ms": 17.5
+  },
+  {
+    "file": "multiskan_spectrum_1500.txt",
+    "model": "ThermoFischer Multiskan Spectrum 1500",
+    "bytes": 70965,
+    "json_bytes": 81202,
+    "p50_ms": 3.08,
+    "p95_ms": 3.14
+  },
+  {
+    "file": "BioTek_Epoch2.xlsx",
+    "model": "Agilent Biotek Epoch 2",
+    "bytes": 72466,
+    "json_bytes": 84751,
+    "p50_ms": 77.35,
+    "p95_ms": 84.16
+  },
+  {
+    "file": "sparkcontrol_megellan_highthroughput.xlsx",
+    "model": "Tecan Magellan",
+    "bytes": 86775,
+    "json_bytes": 73637,
+    "p50_ms": 56.65,
+    "p95_ms": 60.21
+  },
+  {
+    "file": "spectra_max_190.txt",
+    "model": "Molecular Devices SpectraMax 190",
+    "bytes": 697292,
+    "json_bytes": 498760,
+    "p50_ms": 49.28,
+    "p95_ms": 54.25
+  }
+]

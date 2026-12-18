@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="yellowGrad" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="55%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#EAB308"/>
+    </radialGradient>
+    <linearGradient id="plateGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#360C7D"/>
+      <stop offset="15%"  stop-color="#290C7C"/>
+      <stop offset="30%"  stop-color="#1E107A"/>
+      <stop offset="45%"  stop-color="#173173"/>
+      <stop offset="60%"  stop-color="#11516B"/>
+      <stop offset="75%"  stop-color="#0E5261"/>
+      <stop offset="90%"  stop-color="#0C4656"/>
+      <stop offset="100%" stop-color="#0F3A46"/>
+    </linearGradient>
+    <linearGradient id="plateBgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="plateBgMask" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect x="10" y="30" width="212" height="216" rx="36" fill="#FFFFFF"/>
+      <!-- punch the wells out of the background so it never covers them -->
+      <g fill="#000000">
+        <circle cx="116" cy="84"  r="20"/>
+        <circle cx="169" cy="84"  r="20"/>
+        <circle cx="116" cy="120" r="20"/>
+        <circle cx="169" cy="120" r="20"/>
+        <circle cx="116" cy="156" r="20"/>
+        <circle cx="169" cy="156" r="20"/>
+        <circle cx="64" cy="84"   r="20"/>
+        <circle cx="64" cy="120"  r="20"/>
+        <circle cx="64" cy="156"  r="20"/>
+        <circle cx="64" cy="193"  r="20"/>
+        <circle cx="116" cy="193" r="20"/>
+        <circle cx="169" cy="193" r="20"/>
+      </g>
+    </mask>
+  </defs>
+
+  <!-- the L's two strokes, each stylised into a tapered vintage-serif flourish,
+       visible ONLY in the segment beyond the plate's own border:
+       vertical stroke exits through the top (data rising up),
+       horizontal stroke exits through the right (work moving on to publication) -->
+  <g fill="url(#yellowGrad)" stroke="#CA8A04" stroke-width="4" stroke-linejoin="round">
+    <path d="M 50,25 Q 50,12 64,4 Q 78,12 78,25 Z"/>
+    <path d="M 227,179 Q 240,179 250,193 Q 240,207 227,207 Z"/>
+  </g>
+
+  <!-- plate background: slightly transparent white, fading to fully transparent, punched out around the wells -->
+  <rect x="10" y="30" width="212" height="216" rx="36" fill="url(#plateBgGrad)" mask="url(#plateBgMask)"/>
+
+  <!-- plate: rounded rectangle border -->
+  <rect x="10" y="30" width="212" height="216" rx="36" fill="none" stroke="url(#plateGrad)" stroke-width="10"/>
+
+  <!-- wells: 3 columns x 4 rows, outline-only circles with no inner background -->
+  <g id="wells">
+    <!-- unselected wells: hollow, black outline -->
+    <g fill="none" stroke="#000000" stroke-width="7">
+      <circle cx="116" cy="84"  r="15"/>
+      <circle cx="169" cy="84"  r="15"/>
+      <circle cx="116" cy="120" r="15"/>
+      <circle cx="169" cy="120" r="15"/>
+      <circle cx="116" cy="156" r="15"/>
+      <circle cx="169" cy="156" r="15"/>
+    </g>
+    <!-- selected wells forming an "L": yellow background and yellow border -->
+    <g fill="url(#yellowGrad)" stroke="#CA8A04" stroke-width="7">
+      <circle cx="64" cy="84"  r="15"/>
+      <circle cx="64" cy="120" r="15"/>
+      <circle cx="64" cy="156" r="15"/>
+      <circle cx="64" cy="193" r="15"/>
+      <circle cx="116" cy="193" r="15"/>
+      <circle cx="169" cy="193" r="15"/>
+    </g>
+  </g>
+</svg>

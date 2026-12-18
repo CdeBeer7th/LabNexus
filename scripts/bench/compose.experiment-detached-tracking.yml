@@ -1,0 +1,10 @@
+# Diagnostic variant: same image, with UserSessionTrackingMiddleware's visit
+# write detached from the response (see experiments/). Not a deployment file.
+#
+#   BENCH_CAP=true docker compose -p labnexus-bench \
+#     -f scripts/bench/compose.bench.yml \
+#     -f scripts/bench/compose.experiment-detached-tracking.yml up -d
+services:
+  api:
+    volumes:
+      - ./experiments/user_session_tracking_detached.py:/app/src/labnexus_server/web/middleware/user_session_tracking.py:ro

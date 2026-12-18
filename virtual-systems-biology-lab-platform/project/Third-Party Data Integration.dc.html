@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/modernist-204cd447-e5ee-4a0b-8c05-c53ee4f0d865/styles.css">
+<script src="_ds/modernist-204cd447-e5ee-4a0b-8c05-c53ee4f0d865/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+<script src="./doc-page.js"></script>
+<style>
+  doc-page:not(:defined) { visibility: hidden; }
+  a { color: var(--color-accent-700); }
+  a:hover { color: var(--color-accent); }
+</style>
+</helmet>
+<doc-page margin="0.8in">
+  <div slot="header" style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--color-divider);padding-bottom:6px;font-family:var(--font-body)">
+    <span style="font-size:9.5pt;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Virtual Systems Biology Lab · data sourcing review</span>
+    <span style="font-size:9.5pt;font-family:ui-monospace, monospace">5 September 2026</span>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+    <div style="width:16px;height:16px;background:var(--color-accent)"></div>
+    <span style="font-size:10pt;letter-spacing:0.1em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 58%, transparent)">Integration review</span>
+  </div>
+
+  <h1 style="font-size:32pt;line-height:1.06;margin:0 0 10px;max-width:22em">Third-party catalogues and databases for a virtual laboratory</h1>
+  <p style="font-size:13pt;line-height:1.5;max-width:34em;margin:0 0 4px">What can legally and practically be integrated to populate the reagent store, the labware catalogue and the instrument list — and what has to be entered by hand or licensed.</p>
+  <hr class="hr">
+
+  <h2 style="font-size:15pt;margin-top:22px">Summary</h2>
+  <p>Three tiers emerged. Chemical and biological reference data is largely open and can be integrated immediately. Enzyme kinetics data is open for academic use but carries conditions that matter the moment the product is commercial. Labware and instrument catalogues — the very data needed to render objects to scale — have no open source at all; dimensions must come from published dimensional standards, from datasheets entered by hand, or from a per-vendor agreement.</p>
+  <p>The practical consequence for this build: reagent identity, classification and properties can be pulled live; physical geometry cannot. That is why every catalogue entry in the application carries an explicit dimension provenance line rather than a vendor SKU.</p>
+
+  <h2 style="font-size:15pt;margin-top:22px">Tier 1 — open, integrate now</h2>
+  <table class="table" style="font-size:9.5pt;width:100%;margin-top:8px">
+    <thead>
+      <tr><th style="text-align:left">Source</th><th style="text-align:left">What it gives the lab</th><th style="text-align:left">Access</th><th style="text-align:left">Licence</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>PubChem (NCBI)</td><td>Compound identity, synonyms, InChI/SMILES, physicochemical properties, bioassay records</td><td>PUG-REST, PUG-View, PubChemRDF, bulk FTP</td><td>US Government work, effectively public domain. Courtesy rate limits (about 5 requests/second).</td></tr>
+      <tr><td>ChEBI (EMBL-EBI)</td><td>Curated biological chemistry plus an ontology whose classes map directly onto the reagent categories — enzyme, substrate, inhibitor, buffer, lipid, carbohydrate</td><td>REST/JSON, SPARQL, monthly dumps</td><td>CC BY 4.0</td></tr>
+      <tr><td>ChEMBL (EMBL-EBI)</td><td>Literature bioactivity endpoints for inhibitor and modulator panels</td><td>REST, full database dumps</td><td>CC BY-SA 3.0 — share-alike affects derived datasets</td></tr>
+      <tr><td>UniProtKB</td><td>Protein and enzyme records, EC numbers, cofactors, sequences, organism</td><td>REST, streaming, ID mapping</td><td>CC BY 4.0</td></tr>
+      <tr><td>SABIO-RK</td><td>Kinetic laws with the reaction conditions attached, SBML export</td><td>REST</td><td>Free for academic use; confirm terms before redistributing</td></tr>
+      <tr><td>Rhea, Reactome</td><td>Reaction stoichiometry for E + S ⇌ ES → E + P bookkeeping, pathway context</td><td>REST, downloads</td><td>Rhea CC BY 4.0; Reactome CC0</td></tr>
+      <tr><td>NCBI Taxonomy, Cellosaurus</td><td>Organism and cell-line identity for the living-organism category</td><td>REST, downloads</td><td>Open</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:15pt;margin-top:22px">Tier 2 — conditional</h2>
+  <table class="table" style="font-size:9.5pt;width:100%;margin-top:8px">
+    <thead>
+      <tr><th style="text-align:left">Source</th><th style="text-align:left">Value</th><th style="text-align:left">Condition</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>BRENDA</td><td>The reference set for K<sub>m</sub>, k<sub>cat</sub>, pH and temperature optima per enzyme–substrate–organism. Directly useful for seeding realistic assay behaviour.</td><td>CC BY 4.0 for academic use; commercial use requires a licence from the operator. Registration needed for the API.</td></tr>
+      <tr><td>KEGG</td><td>Pathway and reaction maps</td><td>Website use is free; bulk download and any commercial use require a paid FTP subscription.</td></tr>
+      <tr><td>DrugBank</td><td>Drug, target and formulation records</td><td>Academic non-commercial licence on request; commercial licences are paid. Best treated as a link-out, not a bundled dataset.</td></tr>
+      <tr><td>CAS Registry</td><td>CAS numbers, authoritative substance registry</td><td>Fully proprietary. Store CAS strings a user types in; never redistribute registry content.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:15pt;margin-top:22px">Tier 3 — labware and instrument geometry</h2>
+  <p>No labware manufacturer publishes an open dimensional API. Several publish CAD or STEP models per product page, and a few operate e-procurement feeds (cXML or OCI punch-out) that are available only to contracted accounts. Scraping product pages is both fragile and contrary to most terms of use. Three routes remain, and this build uses the first two.</p>
+  <p><strong>Dimensional standards.</strong> The formats that matter most are standardised, which is what makes them renderable to scale without any vendor relationship. ANSI/SLAS 1–4-2004 fixes the microplate footprint at 127.76 × 85.48 mm, heights at 14.35 mm standard, 28.70 mm double and 43.05 mm deep-well, together with flange dimensions and well positions — 9.00 mm pitch for 96-well, 4.50 mm for 384. Glassware follows ISO 1042 for volumetric flasks, ISO 1773 for Erlenmeyers, ISO 3819 for beakers and ISO 4796 for reagent bottles. The standards documents are purchasable; the dimensional values are widely published.</p>
+  <p><strong>Manual datasheet entry.</strong> Instrument footprints come from vendor datasheets, entered once per model with the source recorded. Eleven instrument classes cover almost every teaching and core-facility bench, so this list is small and stable.</p>
+  <p><strong>User-supplied import.</strong> A CSV or STEP import lets a lab bring its own inventory, which sidesteps redistribution entirely — the lab already holds the data.</p>
+  <p>Until a vendor agreement exists, catalogue numbers in the application are shown as class placeholders rather than real SKUs, so nothing implies a licence that has not been granted.</p>
+
+  <h2 style="font-size:15pt;margin-top:22px">Caching architecture</h2>
+  <p>The requested pattern — query from the client, accumulate into a shared cache, reduce third-party traffic over time — works, with one constraint that decides the design: some sources may be cached and some may not.</p>
+  <ol style="max-width:38em">
+    <li><strong>Client fetch, client cache.</strong> Each lookup writes into IndexedDB with the payload, the source identifier, the retrieval timestamp and a licence tag. Repeat lookups in the same session never leave the browser.</li>
+    <li><strong>Promotion to the shared cache.</strong> Entries whose licence tag permits redistribution — PubChem, ChEBI, ChEMBL, UniProt, Rhea, Reactome — are promoted to the server cache on a TTL, with attribution carried in the record. After a short warm-up the common reagents resolve from the origin and third-party traffic falls to new lookups only.</li>
+    <li><strong>Identifier-only caching.</strong> Entries from BRENDA, KEGG, DrugBank or CAS are never promoted. The cache stores the identifier and the retrieval time; the payload is re-fetched per user under that user's own access. This preserves the traffic reduction for the open majority without redistributing restricted content.</li>
+    <li><strong>Provenance on every field.</strong> Each cached value keeps its source and retrieval time, which the protocol record already displays. A reagent's K<sub>m</sub> shown next to a measured K<sub>m</sub> must say where it came from.</li>
+  </ol>
+  <p>Rate limiting belongs on the server side of the promotion step rather than in the client, so a burst of users cannot collectively exceed a source's courtesy limit.</p>
+
+  <h2 style="font-size:15pt;margin-top:22px">Recommended sequence</h2>
+  <p>Start with ChEBI for the category ontology and PubChem for compound identity — together they populate the reagent store with correct classification and identifiers. Add UniProt for the enzyme entries. Register for BRENDA to seed realistic kinetic constants for teaching scenarios, flagged as literature values rather than measurements. Keep labware geometry on standards plus manual entry, and add CSV import before pursuing any vendor agreement: a lab's own inventory is more accurate than a general catalogue and carries no licensing question at all.</p>
+
+  <div slot="footer" style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid var(--color-divider);padding-top:6px;font-size:9pt;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 55%, transparent)">
+    <span>ENZ-2026-014 · integration review</span>
+    <span>Licence status as researched September 2026 — confirm before release</span>
+  </div>
+</doc-page>
+
+</x-dc>
+</body>
+</html>

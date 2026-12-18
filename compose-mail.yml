@@ -1,0 +1,480 @@
+# ---------------------------------------------------------------------------
+# Mail stack (Postal + the Postfix relay sidecar + the cert dumper).
+#
+# Split out from compose-allinone.yml so mail can be restarted, debugged and
+# upgraded without touching the web app. Requires the proxy stack for TLS
+# termination, the :465 entrypoint and the ACME certificate:
+#   docker compose -f compose-proxy.yml up -d
+#   docker compose -f compose-mail.yml  up -d
+#
+# Delivery path for outbound mail:
+#   app -> postal-smtp-submission (AUTH, :587) -> Postal queue (DKIM)
+#       -> postal-relay (SASL+TLS) -> upstream provider -> recipient
+#
+# Delivery path for the handful of addresses with a real IMAP mailbox
+# (support@, alice@, bob@ on mail.labnexus.africa -- see mailserver
+# below):
+#   internet -> postal-smtp:25 -> Postal route (SMTP Endpoint, admin UI)
+#       -> mailserver:25 -> IMAP :993 (mail client)
+#
+# The `name:` is mandatory -- see the note in compose-proxy.yml.
+# ---------------------------------------------------------------------------
+name: labnexus
+
+services:
+  # ---------------------------------------------------------------------------
+  # traefik-certs-dumper
+  # Traefik keeps issued certificates inside acme.json. Postal's SMTP server
+  # needs them as PEM files on disk for STARTTLS on :25 / :587, so this sidecar
+  # watches acme.json and writes:
+  #   ./deploy/postal/certs/mail.labnexus.africa/certificate.crt
+  #   ./deploy/postal/certs/mail.labnexus.africa/privatekey.key
+  # It rewrites them automatically on every renewal.
+  #
+  # Lives with mail rather than the proxy because Postal is its only consumer.
+  # Both sides are host bind mounts, so it works across the project boundary --
+  # there is deliberately no depends_on for traefik (different compose project);
+  # the retry loop below covers the case where acme.json is not ready yet.
+  # ---------------------------------------------------------------------------
+  traefik-certs-dumper:
+    image: ldez/traefik-certs-dumper:v2.9.3
+    container_name: traefik-certs-dumper
+    restart: unless-stopped
+    volumes:
+      - "./letsencrypt:/letsencrypt:ro"
+      - "./deploy/postal/certs:/certs"
+    # NOTE: do not use a YAML folded scalar (>) here. In folded scalars a
+    # MORE-INDENTED line keeps its newline instead of being folded into a
+    # space, which silently splits the command in two. No jq, no hand-rolled
+    # wait loop -- just retry until Traefik has written a certificate.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # The dumper runs as root and writes privatekey.key as 0600 root:root.
+        # Postal runs as uid 999 and reads the file itself, so without a chown
+        # every TLS handshake dies with
+        #   Errno::EACCES: Permission denied @ rb_sysopen - /certs/<host>/privatekey.key
+        # which breaks BOTH inbound STARTTLS on :25 and submission on :587 --
+        # the connection is accepted and then reset, so senders see a TLS error
+        # rather than a rejection. --clean (default true) rewrites the whole
+        # tree on every dump, so this has to be reapplied after each one; hence
+        # --post-hook rather than a one-shot chown at startup. The leading call
+        # covers the case where certs already exist and no change fires the hook.
+        #
+        # The hook is NOT evaluated by a shell -- the dumper splits the string on
+        # spaces and execs argv directly, so a `cmd a; cmd b` one-liner hands the
+        # `;` to chown as a filename and panics the dumper on the first dump.
+        # Hence a script file and a single-token hook. Directories stay 755 so
+        # the key is still greppable by name from the host for debugging; only
+        # the key contents are restricted (640, owner 999).
+        cat > /usr/local/bin/fix-cert-perms <<'EOF'
+        #!/bin/sh
+        set -e
+        chown -R 999:999 /certs
+        find /certs -type d -exec chmod 755 {} +
+        find /certs -type f -exec chmod 640 {} +
+        EOF
+        sed -i 's/^        //' /usr/local/bin/fix-cert-perms
+        chmod +x /usr/local/bin/fix-cert-perms
+        /usr/local/bin/fix-cert-perms 2>/dev/null || true
+        while ! traefik-certs-dumper file --version v3 --watch --source /letsencrypt/acme.json --dest /certs --domain-subdir=true --post-hook /usr/local/bin/fix-cert-perms; do
+          echo "acme.json has no certificates yet; retrying in 15s"
+          sleep 15
+        done
+    networks:
+      - postal-internal
+
+  # ---------------------------------------------------------------------------
+  # Postal - MariaDB (main_db + message_db)
+  # Internal only. Postal creates one DB per mail server, so the user needs
+  # broad privileges across the `postal-%` prefix -- hence root.
+  # ---------------------------------------------------------------------------
+  postal-mariadb:
+    image: mariadb:11
+    container_name: postal-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: postal
+      MARIADB_ROOT_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --innodb-buffer-pool-size=256M
+    volumes:
+      - postal-mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks:
+      - postal-internal
+
+  # ---------------------------------------------------------------------------
+  # NOTE: there is no postal-rabbitmq service, by design.
+  #
+  # Postal 3.x does not use RabbitMQ. lib/postal/config_schema.rb declares no
+  # `rabbitmq` group, the Gemfile has no bunny/amqp dependency, and the queue is
+  # a MariaDB table (`queued_messages`) polled by the worker. The service that
+  # used to sit here was started, healthchecked and waited on by four other
+  # containers without a single client ever connecting to it -- verified with
+  # `rabbitmqctl list_connections` and `list_queues`, both empty while mail was
+  # flowing normally.
+  #
+  # Do not re-add it when upgrading Postal without first checking the schema for
+  # a `rabbitmq` group; a `rabbitmq:` block in postal.yml is silently discarded
+  # rather than rejected, so a stale one looks configured but does nothing.
+  # ---------------------------------------------------------------------------
+
+  # ---------------------------------------------------------------------------
+  # Postal - web server / admin UI / API / click+open tracking
+  # Traefik terminates TLS. The router matches both the admin hostname and the
+  # tracking hostname so a single certificate covers both.
+  # ---------------------------------------------------------------------------
+  postal-web:
+    image: ghcr.io/postalserver/postal:${POSTAL_VERSION:-3.3.7}
+    container_name: postal-web
+    restart: unless-stopped
+    command: postal web-server
+    environment:
+      # Postal builds its config with the environment source FIRST, so this
+      # overrides postal.yml. Konfig derives the name by upcasing and joining the
+      # schema path, so `rails.secret_key` -> RAILS_SECRET_KEY, no prefix.
+      #
+      # It lives in .env (untracked) rather than postal.yml (tracked) so the
+      # secret stays out of git. Required on EVERY Postal process, not just this
+      # one: with the variable absent Postal does not fail, it falls back to a
+      # per-process SecureRandom key, so sessions break on restart and differ
+      # between containers.
+      RAILS_SECRET_KEY: "${POSTAL_RAILS_SECRET_KEY:?set POSTAL_RAILS_SECRET_KEY in .env}"
+      # Same mechanism as RAILS_SECRET_KEY: Konfig upcases and joins the schema
+      # path, so `main_db.password` -> MAIN_DB_PASSWORD. Postal uses the MariaDB
+      # root account for both databases because it creates one database per mail
+      # server and so needs privileges across the whole `postal-%` prefix.
+      # Both must equal the MARIADB_ROOT_PASSWORD the postal-mariadb service got.
+      MAIN_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      MESSAGE_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      WAIT_FOR_TARGETS: "postal-mariadb:3306"
+      WAIT_FOR_TIMEOUT: "60"
+    volumes:
+      - ./deploy/postal/config:/config
+    depends_on:
+      postal-mariadb:
+        condition: service_healthy
+    networks:
+      - postal-internal
+      - traefik-shared
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-shared
+      - traefik.http.routers.postal.rule=Host(`${POSTAL_WEB_HOST:-mail.labnexus.africa}`) || Host(`${POSTAL_TRACK_HOST:-track.mail.labnexus.africa}`)
+      - traefik.http.routers.postal.entrypoints=websecure
+      - traefik.http.routers.postal.tls=true
+      - traefik.http.routers.postal.tls.certresolver=myresolver
+      # Main = the SMTP hostname too (they are the same host), so the dumped
+      # cert is valid for STARTTLS on :25/:587. Tracking host is the only SAN --
+      # do NOT repeat the main domain here.
+      - traefik.http.routers.postal.tls.domains[0].main=${POSTAL_WEB_HOST:-mail.labnexus.africa}
+      - traefik.http.routers.postal.tls.domains[0].sans=${POSTAL_TRACK_HOST:-track.mail.labnexus.africa}
+      - traefik.http.services.postal.loadbalancer.server.port=5000
+
+  # ---------------------------------------------------------------------------
+  # Postal - SMTP server on :25 (inbound MTA traffic + STARTTLS)
+  # Published straight to the host: STARTTLS negotiates TLS inside a plaintext
+  # session, which Traefik cannot terminate. Postal handles it using the certs
+  # written by traefik-certs-dumper.
+  # This container also carries the Traefik TCP router for :465 -- the matching
+  # `smtps` entrypoint is defined in compose-proxy.yml.
+  # ---------------------------------------------------------------------------
+  postal-smtp:
+    image: ghcr.io/postalserver/postal:${POSTAL_VERSION:-3.3.7}
+    container_name: postal-smtp
+    restart: unless-stopped
+    command: postal smtp-server
+    cap_add:
+      - NET_BIND_SERVICE
+    environment:
+      # See postal-web -- all three must match across every Postal process.
+      RAILS_SECRET_KEY: "${POSTAL_RAILS_SECRET_KEY:?set POSTAL_RAILS_SECRET_KEY in .env}"
+      MAIN_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      MESSAGE_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      WAIT_FOR_TARGETS: "postal-mariadb:3306"
+      WAIT_FOR_TIMEOUT: "60"
+    volumes:
+      - ./deploy/postal/config:/config
+      - ./deploy/postal/certs:/certs:ro
+    ports:
+      - "25:25"
+    depends_on:
+      postal-mariadb:
+        condition: service_healthy
+    networks:
+      - postal-internal
+      - traefik-shared
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-shared
+      # Implicit TLS on :465. Traefik terminates and hands plaintext SMTP to
+      # this container on :25. HostSNI(`*`) matches any SNI, so the certificate
+      # must be named explicitly -- it resolves to the same cert as postal-web.
+      - traefik.tcp.routers.postal-smtps.rule=HostSNI(`*`)
+      - traefik.tcp.routers.postal-smtps.entrypoints=smtps
+      - traefik.tcp.routers.postal-smtps.tls=true
+      - traefik.tcp.routers.postal-smtps.tls.certresolver=myresolver
+      - traefik.tcp.routers.postal-smtps.tls.domains[0].main=${POSTAL_SMTP_HOST:-mail.labnexus.africa}
+      - traefik.tcp.services.postal-smtps.loadbalancer.server.port=25
+
+  # ---------------------------------------------------------------------------
+  # Postal - SMTP submission on :587 (STARTTLS, for your own applications)
+  # Same image, different PORT. Bypasses Traefik for the same STARTTLS reason.
+  #
+  # Sits on traefik-shared as well as postal-internal so the api container can
+  # reach it (LABNEXUS_SERVER_EMAIL_SERVER=postal-smtp-submission). The api used
+  # to join postal-internal instead, which also handed the app network access to
+  # Postal's MariaDB and RabbitMQ; this way round postal-internal stays private
+  # to Postal, and the app and mail stacks can start in either order. No AUTH is
+  # bypassed -- callers still need a Postal SMTP credential.
+  # ---------------------------------------------------------------------------
+  postal-smtp-submission:
+    image: ghcr.io/postalserver/postal:${POSTAL_VERSION:-3.3.7}
+    container_name: postal-smtp-submission
+    restart: unless-stopped
+    command: postal smtp-server
+    environment:
+      PORT: "587"
+      # See postal-web -- all three must match across every Postal process.
+      RAILS_SECRET_KEY: "${POSTAL_RAILS_SECRET_KEY:?set POSTAL_RAILS_SECRET_KEY in .env}"
+      MAIN_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      MESSAGE_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      WAIT_FOR_TARGETS: "postal-mariadb:3306"
+      WAIT_FOR_TIMEOUT: "60"
+    volumes:
+      - ./deploy/postal/config:/config
+      - ./deploy/postal/certs:/certs:ro
+    ports:
+      - "587:587"
+    depends_on:
+      postal-mariadb:
+        condition: service_healthy
+    networks:
+      - postal-internal
+      - traefik-shared
+
+  # ---------------------------------------------------------------------------
+  # postal-relay - authenticating SMTP relay sidecar (Postfix null client)
+  #
+  # Exists because Postal 3.3.7 cannot log in to a relay. Its config schema
+  # parses each postal.smtp_relays entry into {host, port, ssl_mode} and
+  # SMTPClient::Server accepts no credentials, so any username/password is
+  # silently dropped. Every transactional provider requires AUTH on 587, so
+  # without this sidecar the only relays Postal can use are IP-allowlisted ones
+  # -- impossible on this host's dynamic residential address.
+  #
+  # Flow:  postal-worker --(plain :25, private network)--> postal-relay
+  #        postal-relay  --(STARTTLS :587 + SASL)-------->  provider  --> world
+  #
+  # No published ports and it sits on postal-internal only, so it is not an open
+  # relay: nothing outside the Docker network can reach it. Postal still owns
+  # queueing, DKIM signing, tracking and bounce processing; this only moves the
+  # bytes off the box.
+  # ---------------------------------------------------------------------------
+  postal-relay:
+    image: boky/postfix:v4.3.0
+    container_name: postal-relay
+    restart: unless-stopped
+    # The image ships CMD ["/bin/sh","-c","/scripts/run.sh"] with no ENTRYPOINT.
+    # Wiping sasl_passwd first makes the map a pure function of the current .env
+    # instead of an append-only log. /scripts/common-run.sh only deletes entries
+    # matching the CURRENT RELAYHOST before appending, so entries from PREVIOUS
+    # values survive in the reused volume -- and because Postfix probes the map
+    # by nexthop, then bare hostname, then IP, a stale bare-hostname entry
+    # shadows the correct bracketed one and produces `535 Authentication failed`
+    # with credentials that are provably valid. That failure cost hours once
+    # already; do not remove this line. Switching providers is now just the
+    # three MAIL_RELAY_* vars in .env plus the SPF include.
+    command:
+      - /bin/sh
+      - -c
+      - "rm -f /etc/postfix/sasl_passwd /etc/postfix/sasl_passwd.lmdb; exec /scripts/run.sh"
+    environment:
+      # host:port of the provider. MUST be 587 (or 465) -- outbound 25 is
+      # ISP-blocked here and will hang until timeout rather than fail fast.
+      # Brackets force a direct A lookup instead of an MX lookup on the name.
+      #   Mailgun   [smtp.eu.mailgun.org]:587
+      #   SendGrid  [smtp.sendgrid.net]:587
+      #   Postmark  [smtp.postmarkapp.com]:587
+      RELAYHOST: "${MAIL_RELAY_HOST:?set MAIL_RELAY_HOST in .env}"
+      # Username shape differs per provider:
+      #   Mailgun   postmaster@mg.labnexus.africa  (or any SMTP credential login)
+      #   SendGrid  apikey            (that literal string)
+      #   Postmark  <server-api-token>
+      # For Mailgun this is the SMTP credential password, NOT the API key --
+      # they are separate credentials and the API key is rejected with 535.
+      RELAYHOST_USERNAME: "${MAIL_RELAY_USERNAME:?set MAIL_RELAY_USERNAME in .env}"
+      RELAYHOST_PASSWORD: "${MAIL_RELAY_PASSWORD:?set MAIL_RELAY_PASSWORD in .env}"
+      # Enforce TLS on the upstream leg. The default would silently fall back to
+      # plaintext, which would put the SASL password on the wire in the clear.
+      RELAYHOST_TLS_LEVEL: "encrypt"
+      # Accept mail only from the private Postal network.
+      MYNETWORKS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8"
+      ALLOWED_SENDER_DOMAINS: "mail.labnexus.africa labnexus.africa"
+      # Do not rewrite envelope/header senders -- Postal has already signed the
+      # message with DKIM and any rewrite here invalidates that signature.
+      POSTFIX_myhostname: "mail.labnexus.africa"
+    volumes:
+      # The queue, pinned to a NAMED volume. The image declares it as an
+      # anonymous volume, which is scoped per compose project -- renaming the
+      # project (as the split from compose-allinone.yml did) would silently
+      # orphan the spool and start with an empty queue, losing undelivered mail.
+      # Check `docker exec postal-relay postqueue -p` before any destructive
+      # compose operation, and never `down -v` with mail still queued.
+      #
+      # /etc/postfix is deliberately NOT pinned: leaving it ephemeral is what
+      # lets the sasl_passwd wipe above actually start from a clean slate.
+      - postal-relay-spool:/var/spool/postfix
+    networks:
+      - postal-internal
+
+  # ---------------------------------------------------------------------------
+  # Postal - worker (delivery, bounces, webhooks)
+  # Scale with: docker compose -f compose-mail.yml up -d --scale postal-worker=3
+  # ---------------------------------------------------------------------------
+  postal-worker:
+    image: ghcr.io/postalserver/postal:${POSTAL_VERSION:-3.3.7}
+    restart: unless-stopped
+    command: postal worker
+    environment:
+      # See postal-web -- all three must match across every Postal process.
+      RAILS_SECRET_KEY: "${POSTAL_RAILS_SECRET_KEY:?set POSTAL_RAILS_SECRET_KEY in .env}"
+      MAIN_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      MESSAGE_DB_PASSWORD: "${POSTAL_DB_ROOT_PASSWORD:?set POSTAL_DB_ROOT_PASSWORD in .env}"
+      WAIT_FOR_TARGETS: "postal-mariadb:3306"
+      WAIT_FOR_TIMEOUT: "60"
+    volumes:
+      - ./deploy/postal/config:/config
+    depends_on:
+      postal-mariadb:
+        condition: service_healthy
+    networks:
+      - postal-internal
+
+  # ---------------------------------------------------------------------------
+  # mailserver (docker-mailserver) - real IMAP mailboxes for a few addresses
+  #
+  # Postal has no mailbox storage or IMAP server of its own -- it is a relay/API
+  # gateway, not a mail client backend. For addresses that need to be read in a
+  # normal mail client (support@, alice@, bob@ on mail.labnexus.africa),
+  # Postal keeps doing inbound MX/DKIM handling as normal and then relays just
+  # those addresses on to this container for final delivery, via a Postal
+  # "SMTP Endpoint" + "Route" configured in the Postal admin UI -- not
+  # file-based, Postal's routing lives in its own database:
+  #
+  #   Servers -> <mail server owning mail.labnexus.africa> -> Endpoints
+  #     -> add SMTP Endpoint, address "mailserver", port 25, no SSL (internal
+  #        network only)
+  #   Servers -> ... -> Routes -> add one route per address (support@,
+  #     alice@, bob@ @mail.labnexus.africa), pointing at that endpoint
+  #
+  # Everything else on the domain keeps flowing through Postal only, with no
+  # mailbox behind it, exactly as before.
+  #
+  # Apex domain (labnexus.africa) aliasing to the same mailboxes: the apex has
+  # its own MX + a verified Postal Domain + its own Route (same SMTP Endpoint
+  # above), and mailserver has a `setup alias add bob@labnexus.africa
+  # bob@mail.labnexus.africa`. That alone still gets a hard
+  # `554 5.7.1 Relay access denied` from Postfix, because this image's
+  # postfix-main.cf sets `virtual_alias_domains = $virtual_alias_maps` --
+  # Postfix decides whether it owns a domain by looking up the BARE domain
+  # (no `@`, no local part) as an exact key in that same virtual map, which is
+  # a different, unlayered lookup from the one used to expand an address
+  # alias. Neither the `bob@labnexus.africa` address entry nor an `@domain`
+  # catch-all satisfies it (verified with `postmap -q`) -- only a line keyed
+  # on the bare domain does:
+  #   docker exec mailserver setup alias add labnexus.africa bob@mail.labnexus.africa
+  # No restart needed after: postfix-virtual.cf is read via `texthash:`,
+  # which re-reads the plain file on every lookup rather than requiring a
+  # `postmap` compile + reload. Repeat the bare-domain line once per
+  # alias-only domain added -- it is NOT implied by the per-address aliases.
+  #
+  # IMAP (:993) terminates its OWN TLS using the same certs traefik-certs-dumper
+  # already writes for Postal, and is published straight to the host --
+  # deliberately NOT routed through Traefik. Real IMAP credentials would
+  # traverse that hop; terminating in Traefik would mean forwarding them
+  # decrypted across the traefik-shared bridge network to reach here, the same
+  # class of risk STARTTLS-on-:25 already avoids by bypassing Traefik (see
+  # postal-smtp above). No SMTP ports (25/465/587) are published here -- this
+  # container only ever RECEIVES mail relayed in from Postal over
+  # postal-internal and never sends outbound directly, so it can't become a
+  # second, uncoordinated DKIM/SPF identity for the domain.
+  #
+  # Root inside the container can already read the certs regardless of the
+  # 640/999:999 permissions traefik-certs-dumper's post-hook sets for Postal --
+  # root bypasses file-permission checks, so no extra chown is needed here.
+  #
+  # First-time account creation (not file-based -- run once the container is
+  # up, with passwords of your own choosing):
+  #   docker exec -it mailserver setup email add support@mail.labnexus.africa 'choose-a-password'
+  #   docker exec -it mailserver setup email add alice@mail.labnexus.africa 'choose-a-password'
+  #   docker exec -it mailserver setup email add bob@mail.labnexus.africa 'choose-a-password'
+  # ---------------------------------------------------------------------------
+  mailserver:
+    image: ghcr.io/docker-mailserver/docker-mailserver:${MAILSERVER_VERSION:-15.1.0}
+    container_name: mailserver
+    hostname: mail.labnexus.africa
+    restart: unless-stopped
+    environment:
+      OVERRIDE_HOSTNAME: mail.labnexus.africa
+      SSL_TYPE: manual
+      SSL_CERT_PATH: /certs/mail.labnexus.africa/certificate.crt
+      SSL_KEY_PATH: /certs/mail.labnexus.africa/privatekey.key
+      ENABLE_IMAP: 1
+      ENABLE_POP3: 0
+      ENABLE_CLAMAV: 0
+      ENABLE_SPAMASSASSIN: 0
+      ENABLE_RSPAMD: 0
+      # :993 is the only port this container exposes to the internet, so guard
+      # it against IMAP login brute-forcing.
+      ENABLE_FAIL2BAN: 1
+      # Default (no unauthenticated relay trust) -- Postal delivering to a
+      # local mailbox is final delivery, not relaying, so this is never needed.
+      PERMIT_DOCKER: none
+    cap_add:
+      - NET_ADMIN # required by fail2ban to manage iptables
+    volumes:
+      - ./deploy/mailserver/data/mail-data/:/var/mail/
+      - ./deploy/mailserver/data/mail-state/:/var/mail-state/
+      - ./deploy/mailserver/data/mail-logs/:/var/log/mail/
+      - ./deploy/mailserver/data/config/:/tmp/docker-mailserver/
+      - ./deploy/postal/certs:/certs:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "993:993"
+    networks:
+      - postal-internal
+
+  # ---------------------------------------------------------------------------
+  # NOTE: no ddns-updater service.
+  # Blacknight ALIAS records resolve server-side and return real A records, so
+  # every hostname (@, mail, track.mail, rp.mail) follows the single
+  # labnexus.freedynamicdns.org address automatically. Whatever already updates
+  # that No-IP hostname -- router or No-IP client -- is the only moving part.
+  # Keep the ALIAS TTLs at 60-300s or an IP change strands you for up to an hour.
+  # ---------------------------------------------------------------------------
+
+volumes:
+  postal-mariadb-data:
+    name: postal-mariadb-data
+  # Explicit name so the spool is global rather than project-scoped, and
+  # survives any future project rename.
+  postal-relay-spool:
+    name: postal-relay-spool
+
+networks:
+  # Owned by compose-proxy.yml.
+  traefik-shared:
+    name: traefik-shared
+    external: true
+
+  # Private network for Postal's internal components (db, queue, workers).
+  # Not reachable from the LabNexus app stack or the host.
+  postal-internal:
+    name: postal-internal

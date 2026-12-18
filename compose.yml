@@ -1,0 +1,269 @@
+# ---------------------------------------------------------------------------
+# LabNexus application stack (API, frontend build, nginx, CAPTCHA, Postgres).
+#
+# Traefik lives in compose-proxy.yml and the mail stack in compose-mail.yml, so
+# this file can be restarted without disturbing TLS termination or mail.
+#
+#   docker compose -f compose-proxy.yml up -d     # first: owns traefik-shared
+#   docker compose up -d                          # this file
+#   docker compose -f compose-mail.yml up -d      # optional, order independent
+#
+# Dev overlay (Vite on :5173, API on :8000, hot reload):
+#   docker compose -f compose.yml -f deploy/compose.dev.yml up --build
+#
+# The `name:` is mandatory -- without it the project defaults to the directory
+# name and depends on where you happen to run compose from.
+#
+# It is deliberately the SAME name compose-allinone.yml uses. The app tier is
+# the only tier without fixed container_names, so it was the only one that could
+# silently duplicate: the split form produced labnexus-app-api-1 while the
+# all-in-one produced labnexus-api-1, and both ran happily side by side as two
+# copies of the API. Sharing the project name makes them the same objects, so
+# whichever form you invoke second reconciles the containers instead of adding
+# a second set.
+#
+# Two consequences of that sharing, both intentional:
+#   * `docker compose up -d` here warns about orphan containers when the mail or
+#     proxy tiers are running under the all-in-one -- they carry the same project
+#     label but are not defined in this file. The warning is expected. Never pass
+#     --remove-orphans with a partial file set; it deletes them.
+#   * `docker compose down` here removes EVERY container in the project, not just
+#     this file's services. To stop only this tier use `docker compose stop` or
+#     name the services explicitly.
+# ---------------------------------------------------------------------------
+name: labnexus
+
+services:
+  # LabNexus Server API (FastAPI)
+  # Traefik routes API path prefixes directly to this service (Option B path-split).
+  api:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      target: prod
+    image: labnexus_server:${LABNEXUS_SERVER_VERSION:-latest}
+    shm_size: 1gb
+    restart: unless-stopped
+    env_file:
+      - .env
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-shared
+      # Keep LABNEXUS_TRAEFIK_API_PATH_RULE in sync with ui/vite.config.ts server.proxy
+      - traefik.http.routers.labnexus_api.rule=Host(`${LABNEXUS_SERVER_TRAEFIK_HOST:-labnexus_server.localhost}`) && ${LABNEXUS_TRAEFIK_API_PATH_RULE:-(PathPrefix(`/api`) || PathPrefix(`/auth`) || PathPrefix(`/users`) || PathPrefix(`/captcha`) || PathPrefix(`/staticz`) || PathPrefix(`/echo`) || PathPrefix(`/dummy`) || PathPrefix(`/devdocs`) || Path(`/health`))}
+      - traefik.http.routers.labnexus_api.entrypoints=web
+      - traefik.http.routers.labnexus_api.priority=100
+      - traefik.http.routers.labnexus_api_secure.rule=Host(`${LABNEXUS_SERVER_TRAEFIK_HOST:-labnexus_server.localhost}`) && ${LABNEXUS_TRAEFIK_API_PATH_RULE:-(PathPrefix(`/api`) || PathPrefix(`/auth`) || PathPrefix(`/users`) || PathPrefix(`/captcha`) || PathPrefix(`/staticz`) || PathPrefix(`/echo`) || PathPrefix(`/dummy`) || PathPrefix(`/devdocs`) || Path(`/health`))}
+      - traefik.http.routers.labnexus_api_secure.entrypoints=websecure
+      - traefik.http.routers.labnexus_api_secure.priority=100
+      - traefik.http.routers.labnexus_api_secure.tls=true
+      - traefik.http.routers.labnexus_api_secure.tls.certresolver=myresolver
+      - traefik.http.routers.labnexus_api_secure.service=labnexus_api
+      - traefik.http.services.labnexus_api.loadbalancer.server.port=${LABNEXUS_SERVER_PORT:-8000}
+
+    networks:
+      # Outbound mail goes to postal-smtp-submission:587 over traefik-shared
+      # (LABNEXUS_SERVER_EMAIL_SERVER in .env). This container deliberately does
+      # NOT join postal-internal: that would grant the app network access to
+      # Postal's MariaDB and RabbitMQ, and would make the mail stack a startup
+      # dependency of the web app.
+      - traefik-shared
+      - default
+    depends_on:
+      db:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    environment:
+      # Application binding and DB connection settings (can be overwritten in .env)
+      LABNEXUS_SERVER_HOST: 0.0.0.0
+      LABNEXUS_SERVER_DB_HOST: labnexus_server-db
+      LABNEXUS_SERVER_DB_PORT: 5432
+      LABNEXUS_SERVER_DB_USER: labnexus_server
+      LABNEXUS_SERVER_DB_PASS: labnexus_server
+      LABNEXUS_SERVER_DB_BASE: labnexus_server
+      LABNEXUS_SERVER_FRONTEND_URL: ${LABNEXUS_SERVER_TRAEFIK_HOST:-localhost}
+      LABNEXUS_SERVER_ENVIRONMENT: "prod"
+      # Gunicorn worker processes. 4 = one per physical core of the target
+      # host (i7-4790K, 8 GB, SSD) and ~1.5-2 GB RSS in total, leaving room for
+      # PostgreSQL and the mail tier. Set LABNEXUS_SERVER_WORKERS_COUNT in .env
+      # to override; see README "Sizing the API and static tiers".
+      LABNEXUS_SERVER_WORKERS_COUNT: ${LABNEXUS_SERVER_WORKERS_COUNT:-4}
+      # Cross-worker backplane. Mandatory with more than one worker: the api
+      # refuses to start otherwise (see communication/backplane.py).
+      LABNEXUS_SERVER_REDIS_URL: ${LABNEXUS_SERVER_REDIS_URL:-redis://valkey:6379/0}
+
+  # Ephemeral build container for the Vite frontend (ui/)
+  # - Runs `npm run build` once; output is written to the ui-dist volume for nginx.
+  ui:
+    profiles: ["prod"]
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+      target: ui_build
+    container_name: ui_build
+    image: ui_build
+    command: npm run build
+    env_file:
+      - .env # Picks up VITE_SENTRY_DSN / VITE_SENTRY_TRACES_SAMPLE_RATE at build time
+    volumes:
+      - ui-dist:/app/src/ui/dist
+    networks:
+      - default
+
+  # Static file server for the Vite production build (SPA + /assets)
+  # - Traefik catch-all (low priority) routes non-API traffic here.
+  web:
+    profiles: ["prod"]
+    build:
+      context: deploy/nginx
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    volumes:
+      - ui-dist:/usr/share/nginx/html:ro
+    depends_on:
+      ui:
+        condition: service_completed_successfully
+    networks:
+      - traefik-shared
+      - default
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-shared
+      - traefik.http.routers.labnexus_web.rule=Host(`${LABNEXUS_SERVER_TRAEFIK_HOST:-labnexus_server.localhost}`)
+      - traefik.http.routers.labnexus_web.entrypoints=web
+      - traefik.http.routers.labnexus_web.priority=1
+      - traefik.http.routers.labnexus_web_secure.rule=Host(`${LABNEXUS_SERVER_TRAEFIK_HOST:-labnexus_server.localhost}`)
+      - traefik.http.routers.labnexus_web_secure.entrypoints=websecure
+      - traefik.http.routers.labnexus_web_secure.priority=1
+      - traefik.http.routers.labnexus_web_secure.tls=true
+      - traefik.http.routers.labnexus_web_secure.tls.certresolver=myresolver
+      - traefik.http.routers.labnexus_web_secure.service=labnexus_web
+      - traefik.http.services.labnexus_web.loadbalancer.server.port=80
+      # Security headers for the nginx-served SPA (defense-in-depth mirror of
+      # web/middleware/security_headers.py). CSP is Report-Only to match the app
+      # default; flip the header name once the report log is clean, in lockstep
+      # with LABNEXUS_SERVER_CSP_ENFORCE.
+      - traefik.http.routers.labnexus_web_secure.middlewares=labnexus_secheaders
+      - traefik.http.middlewares.labnexus_secheaders.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.labnexus_secheaders.headers.frameDeny=true
+      - traefik.http.middlewares.labnexus_secheaders.headers.referrerPolicy=strict-origin-when-cross-origin
+      - traefik.http.middlewares.labnexus_secheaders.headers.stsSeconds=63072000
+      - traefik.http.middlewares.labnexus_secheaders.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.labnexus_secheaders.headers.stsPreload=true
+      - "traefik.http.middlewares.labnexus_secheaders.headers.customResponseHeaders.Permissions-Policy=camera=(), microphone=(), geolocation=()"
+      - "traefik.http.middlewares.labnexus_secheaders.headers.customResponseHeaders.Content-Security-Policy-Report-Only=default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: blob: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; form-action 'self'"
+
+
+
+  # CapJS CAPTCHA Service (self-hosted, privacy-first proof-of-work CAPTCHA)
+  # Profile-gated so a plain `docker compose up` doesn't run this (or
+  # cap-valkey below) when CAPTCHA is off, which is the shipped default.
+  #
+  # The gate is driven by LABNEXUS_SERVER_CAP_ENABLED alone -- there is no
+  # second switch to keep in step. Compose cannot branch on a boolean, but it
+  # does interpolate inside `.env`, and a profile name is just a string, so
+  # the flag's *value* is baked into the name:
+  #
+  #     COMPOSE_PROFILES=prod,cap-${LABNEXUS_SERVER_CAP_ENABLED:-false}
+  #
+  # `true` yields `cap-true`, which matches below; `false` yields `cap-false`,
+  # which matches nothing. Every spelling pydantic parses as true is listed,
+  # because `True` enables CAPTCHA in the app and a lone `cap-true` profile
+  # would then leave the container down -- CAPTCHA enforced with no service
+  # behind it, which breaks login silently. See CapJS / CAPTCHA setup in the
+  # README.
+  #
+  # Note: COMPOSE_PROFILES set in the shell overrides `.env` and skips the
+  # interpolation, so name the profile explicitly if you export it there.
+  cap:
+    profiles: ["cap-true", "cap-True", "cap-TRUE", "cap-1", "cap-yes", "cap-on"]
+    image: tiago2/cap:latest
+    container_name: labnexus-cap
+    restart: unless-stopped
+    environment:
+      ADMIN_KEY: "${LABNEXUS_SERVER_CAP_ADMIN_KEY}"
+      CORS_ORIGIN: "${LABNEXUS_SERVER_CAP_CORS_ORIGIN:-*}"
+      ENABLE_ASSETS_SERVER: "true"
+      # Required since upstream tiago2/cap builds started hard-requiring Redis at
+      # startup (defaults to redis://localhost:6379, which is unreachable inside
+      # the container and crash-loops it) -- see cap-valkey below.
+      REDIS_URL: redis://valkey:6379/1
+    volumes:
+      - cap-data:/usr/src/app/.data
+    depends_on:
+      valkey:
+        condition: service_healthy
+    networks:
+      - default
+      - traefik-shared
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-shared
+      - traefik.http.routers.cap.rule=Host(`${LABNEXUS_SERVER_TRAEFIK_HOST:-labnexus_server.localhost}`) && PathPrefix(`/cap`)
+      - traefik.http.routers.cap.entrypoints=websecure
+      - traefik.http.routers.cap.tls=true
+      - traefik.http.routers.cap.tls.certresolver=myresolver
+      - traefik.http.services.cap.loadbalancer.server.port=3000
+      - traefik.http.middlewares.cap-strip.stripprefix.prefixes=/cap
+      - traefik.http.routers.cap.middlewares=cap-strip
+
+  # Redis-compatible store, always on. The api uses db 0 as its cross-worker
+  # backplane (WebSocket fan-out, presence, shared rate counters -- required
+  # with more than one gunicorn worker); cap, when enabled, keeps its
+  # proof-of-work challenge state in db 1. Internal-only: no host ports, no
+  # Traefik labels.
+  valkey:
+    image: valkey/valkey:9-alpine
+    container_name: labnexus-valkey
+    restart: unless-stopped
+    volumes:
+      - valkey-data:/data
+    command: valkey-server --save 60 1 --loglevel warning --maxmemory-policy noeviction
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - default
+
+  # Postgres Database for LabNexus Server
+  db:
+    image: postgres:16-bookworm
+    hostname: labnexus_server-db
+    environment:
+      POSTGRES_PASSWORD: "labnexus_server"
+      POSTGRES_USER: "labnexus_server"
+      POSTGRES_DB: "labnexus_server"
+    volumes:
+      - labnexus_server-db-data:/var/lib/postgresql/data
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "labnexus_server"']
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    networks:
+      - default
+    ports:
+      # Loopback only. Once the router forwards ports for mail, 0.0.0.0:5432
+      # would be an internet-exposed Postgres.
+      - "127.0.0.1:5432:5432"
+
+volumes:
+  labnexus_server-db-data:
+    name: labnexus_server-db-data
+  ui-dist:
+    name: ui-dist
+  cap-data:
+    name: cap-data
+  valkey-data:
+    name: valkey-data
+
+networks:
+  # Owned by compose-proxy.yml -- bring that up first.
+  traefik-shared:
+    name: traefik-shared
+    external: true

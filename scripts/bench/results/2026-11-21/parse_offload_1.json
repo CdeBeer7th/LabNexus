@@ -1,0 +1,76 @@
+{
+  "parse": [
+    {
+      "file": "sample_spectrostar_nano.xlsx",
+      "bytes": 5567,
+      "n": 40,
+      "p50_ms": 21.47,
+      "p95_ms": 23.46,
+      "p99_ms": 23.74,
+      "max_ms": 23.85
+    },
+    {
+      "file": "SLA01P01_OD.xlsx",
+      "bytes": 18990,
+      "n": 40,
+      "p50_ms": 34.77,
+      "p95_ms": 48.87,
+      "p99_ms": 49.19,
+      "max_ms": 49.33
+    },
+    {
+      "file": "Multiskan Sky.xlsx",
+      "bytes": 31538,
+      "n": 40,
+      "p50_ms": 55.53,
+      "p95_ms": 83.28,
+      "p99_ms": 323.89,
+      "max_ms": 472.19
+    },
+    {
+      "file": "NAD1.xlsx",
+      "bytes": 51899,
+      "n": 40,
+      "p50_ms": 37.97,
+      "p95_ms": 46.4,
+      "p99_ms": 51.75,
+      "max_ms": 53.95
+    },
+    {
+      "file": "multiskan_spectrum_1500.txt",
+      "bytes": 70965,
+      "n": 40,
+      "p50_ms": 24.57,
+      "p95_ms": 31.04,
+      "p99_ms": 35.26,
+      "max_ms": 37.35
+    },
+    {
+      "file": "BioTek_Epoch2.xlsx",
+      "bytes": 72466,
+      "n": 40,
+      "p50_ms": 95.04,
+      "p95_ms": 144.59,
+      "p99_ms": 350.6,
+      "max_ms": 480.16
+    },
+    {
+      "file": "sparkcontrol_megellan_highthroughput.xlsx",
+      "bytes": 86775,
+      "n": 40,
+      "p50_ms": 77.15,
+      "p95_ms": 111.82,
+      "p99_ms": 114.35,
+      "max_ms": 115.03
+    },
+    {
+      "file": "spectra_max_190.txt",
+      "bytes": 697292,
+      "n": 40,
+      "p50_ms": 134.61,
+      "p95_ms": 169.8,
+      "p99_ms": 174.96,
+      "max_ms": 178.1
+    }
+  ]
+}

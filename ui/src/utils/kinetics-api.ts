@@ -1,0 +1,216 @@
+// src/utils/kinetics-api.ts
+// Typed client for the kinetics router
+// (labnexus_server/web/api/kinetics/views.py):
+//
+//   POST /api/files/spectrometer/sniff           identify the instrument from content
+//   POST /api/files/spectrometer/{id}/enzymeml   plate-reader file → EnzymeML v2 + audit
+//   POST /api/files/enzymeml/{id}/fit            global kinetic fit (optionally persisted)
+//
+// Errors surface as `EnzymeMLApiError`, so callers can branch on `isConflict`
+// (a persist raced a collaborator) and `isValidation` (the engine or mapper
+// refused, with a human-readable reason in `message`).
+
+import { apiFetch } from "./api-fetch";
+import { EnzymeMLApiError } from "./enzymeml-api";
+
+// ── Sniffing ────────────────────────────────────────────────────────────────
+
+export interface SniffResponse {
+    /** `SpectrometerModel` member name, e.g. `tecanMagellan`. */
+    model: string | null;
+    /** `SpectrometerModel` value — what the upload form's `model` field takes. */
+    instrument: string | null;
+    confidence: "strong" | "weak" | "unknown";
+    evidence: string;
+    candidates: string[];
+    /** Present when a `model` was submitted with the request. */
+    submitted?: string;
+    /** `false` only when a discriminating marker contradicts `submitted`. */
+    agrees?: boolean;
+}
+
+// ── Plate reader → EnzymeML ─────────────────────────────────────────────────
+
+export const CONCENTRATION_UNITS = ["mol / l", "mmol / l", "umol / l", "nmol / l"] as const;
+export type ConcentrationUnit = (typeof CONCENTRATION_UNITS)[number];
+
+export const VOLUME_UNITS = ["l", "ml", "ul", "nl"] as const;
+export type VolumeUnit = (typeof VOLUME_UNITS)[number];
+
+export interface ObservableBinding {
+    /** Observable key from a previous mapping's `species` list. */
+    observable: string;
+    species_id: string;
+    /** Signal per concentration unit; omit to keep the raw optical signal. */
+    slope?: number | null;
+    intercept?: number;
+    concentration_unit?: ConcentrationUnit;
+}
+
+export interface MapRequest {
+    bindings?: ObservableBinding[];
+    document_name?: string | null;
+    well_volume?: number | null;
+    well_volume_unit?: VolumeUnit;
+    include_document?: boolean;
+}
+
+export interface MappingAudit {
+    notes: string[];
+    refusals: string[];
+    requires_curation: string[];
+    points_in: number;
+    points_out: number;
+    points_dropped: number;
+    lossless: boolean;
+    /** Parser's record when the source file was edited by hand (see plate-provenance.ts). */
+    provenance?: Record<string, unknown> | null;
+    hand_edited_source?: boolean;
+}
+
+export interface SchemaCheck {
+    checked: boolean;
+    valid: boolean | null;
+    errors: { path: string[]; message: string }[];
+}
+
+export interface MapResponse {
+    audit: MappingAudit;
+    schema: SchemaCheck;
+    measurement_count: number;
+    /** Species ids in the mapped document; unbound observables keep their key. */
+    species: string[];
+    document?: Record<string, any>;
+}
+
+// ── Fitting ─────────────────────────────────────────────────────────────────
+
+export interface FitRequest {
+    n_starts?: number;
+    seed?: number;
+    persist?: boolean;
+    expected_revision?: number | null;
+    include_report?: boolean;
+    /** `replicate` weights each series by the scatter of its replicate group (`group_id`). */
+    weighting?: "none" | "series_range" | "replicate";
+    /** Fit only these measurements; the write-back still covers the whole document. */
+    measurement_ids?: string[] | null;
+    /** Fit only these replicate groups. */
+    group_ids?: string[] | null;
+    /** Keep the result as a stored `progress_fit` analysis. */
+    store?: boolean;
+    label?: string | null;
+}
+
+export interface ParameterEstimate {
+    symbol: string;
+    name: string;
+    value: number;
+    stderr: number | null;
+    ci_lower: number | null;
+    ci_upper: number | null;
+    relative_stderr: number | null;
+    initial_guess: number;
+    lower_bound: number | null;
+    upper_bound: number | null;
+    log_fitted: boolean;
+    /** `"lower"` / `"upper"` when the estimate converged onto a bound. */
+    at_bound: string | null;
+    unit: string | null;
+}
+
+export interface MeasurementFitStats {
+    id: string;
+    name: string;
+    n_points: number;
+    rmse: number | null;
+    max_abs_residual: number | null;
+}
+
+/** Non-finite statistics (undefined R², singular correlation) arrive as `null`. */
+export interface FitResult {
+    converged: boolean;
+    message: string;
+    n_function_evaluations: number;
+    n_points: number;
+    n_parameters: number;
+    ssr: number | null;
+    rmse: number | null;
+    r_squared: number | null;
+    aic: number | null;
+    aicc?: number | null;
+    bic: number | null;
+    /** Weighted sum of squares (equals `ssr` when unweighted). */
+    chi2?: number | null;
+    reduced_chi2?: number | null;
+    weighting?: string;
+    /** The measurements that entered the fit. */
+    measurement_ids?: string[];
+    concentration_unit: string;
+    time_unit: string;
+    parameters: ParameterEstimate[];
+    correlation: { symbols: string[]; matrix: (number | null)[][] };
+    per_measurement: MeasurementFitStats[];
+    notes: string[];
+    warnings: string[];
+}
+
+export interface FitResponse {
+    fit: FitResult;
+    persisted: boolean;
+    revision?: number | null;
+    report_markdown?: string;
+    analysis_id?: string;
+}
+
+// ── transport ───────────────────────────────────────────────────────────────
+
+async function send<T>(url: string, init: RequestInit): Promise<T> {
+    const response = await apiFetch(url, { credentials: "same-origin", ...init });
+    if (!response.ok) {
+        let detail: unknown = null;
+        try {
+            const body = await response.json();
+            detail = body?.detail ?? body;
+        } catch {
+            detail = await response.text().catch(() => null);
+        }
+        const message =
+            typeof detail === "string"
+                ? detail
+                : Array.isArray(detail)
+                  ? detail.map((d) => (d && typeof d === "object" && "msg" in d ? String(d.msg) : JSON.stringify(d))).join("; ")
+                  : `Request failed with status ${response.status}`;
+        throw new EnzymeMLApiError(response.status, detail, message);
+    }
+    return (await response.json()) as T;
+}
+
+function postJson<T>(url: string, body: unknown): Promise<T> {
+    return send<T>(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body ?? {}),
+    });
+}
+
+/** Identify the instrument behind an export without storing it. */
+export function sniffSpectrometerFile(file: File | Blob, model?: string): Promise<SniffResponse> {
+    const form = new FormData();
+    form.append("file", file);
+    if (model) form.append("model", model);
+    return send<SniffResponse>("/api/files/spectrometer/sniff", { method: "POST", body: form });
+}
+
+/** Convert a stored plate-reader file into an EnzymeML v2 document (not saved). */
+export function mapSpectrometerToEnzymeML(specId: string, request: MapRequest = {}): Promise<MapResponse> {
+    return postJson<MapResponse>(
+        `/api/files/spectrometer/${encodeURIComponent(specId)}/enzymeml`,
+        request,
+    );
+}
+
+/** Fit a stored v2 document's parameters to all of its measurements at once. */
+export function fitEnzymeMLDocument(omexId: string, request: FitRequest = {}): Promise<FitResponse> {
+    return postJson<FitResponse>(`/api/files/enzymeml/${encodeURIComponent(omexId)}/fit`, request);
+}

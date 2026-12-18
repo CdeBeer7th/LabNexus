@@ -1,0 +1,151 @@
+# Save as ./deploy/postal/config/postal.yml
+# Replace every CHANGEME before starting.
+# Full reference: https://github.com/postalserver/postal/blob/main/doc/config/yaml.yml
+
+version: 2
+
+postal:
+  # Admin UI / API hostname. Traefik routes this.
+  web_hostname: mail.labnexus.africa
+  # https because Traefik terminates TLS in front of Postal. Left as http,
+  # every generated link and redirect comes out wrong.
+  web_protocol: https
+  # Hostname announced in SMTP banners / HELO. Same host as the web UI here,
+  # so it is covered by the same certificate.
+  smtp_hostname: mail.labnexus.africa
+  use_ip_pools: false
+
+  # Outbound relay. REQUIRED on this host, not merely recommended: outbound :25
+  # is blocked by the ISP. Verified from the host --
+  #   gmail-smtp-in.l.google.com:25  -> connect times out
+  #   smtp.gmail.com:587             -> 220 banner
+  # so every direct-to-MX delivery ends in `Net::OpenTimeout: execution expired`
+  # and the message is requeued forever.
+  #
+  # This points at the postal-relay sidecar (Postfix), NOT at the upstream
+  # provider, because Postal 3.3.7 CANNOT authenticate to a relay. The schema
+  # (lib/postal/config_schema.rb) parses each entry into {host, port, ssl_mode}
+  # only, and SMTPClient::Server takes no credentials -- any userinfo in the URI
+  # is silently discarded. Mailgun/SendGrid/Postmark all require AUTH on 587, so
+  # Postal must hand off unauthenticated to a local relay that does the SASL
+  # login upstream. See the postal-relay service in compose-allinone.yml.
+  #
+  # ssl_mode=None: the hop to postal-relay stays on the private postal-internal
+  # network and Postfix there has no certificate. TLS is applied by postal-relay
+  # on the upstream leg. (Note Postal's STARTTLS constant is misspelled "STARTLS"
+  # in app/lib/smtp_client/ssl_modes.rb -- avoid relying on it.)
+  #
+  # This must be under `postal:` and be a URI string. The older top-level
+  # `smtp_relays:` list-of-maps form is v1-only; in a `version: 2` file it is
+  # ignored outright, which is why direct-to-MX delivery continued silently.
+  smtp_relays:
+    - smtp://postal-relay:25?ssl_mode=None
+
+web_server:
+  # Key is `default_bind_address`, not `bind_address` -- the latter is
+  # silently ignored (no error, no warning), leaving Postal on its actual
+  # default of 127.0.0.1, unreachable from Traefik in another container.
+  default_bind_address: 0.0.0.0
+  port: 5000
+  # Traefik is the only client. Without this Postal logs the Traefik container
+  # IP for every request. Trust the Docker bridge range, not 0.0.0.0/0.
+  # trusted_proxies:
+  #   - 172.16.0.0/12
+
+# The `password:` keys are deliberately absent from both blocks below -- they
+# come from MAIN_DB_PASSWORD / MESSAGE_DB_PASSWORD in the environment, wired up
+# from .env (POSTAL_DB_ROOT_PASSWORD) in compose-mail.yml. Same mechanism as
+# rails.secret_key: Konfig's environment source is consulted before this file.
+#
+# `username: root` is not laziness. Postal creates one database per mail server
+# (postal-server-1, postal-server-2, ...) at runtime, so it needs privileges
+# across the whole `postal-%` prefix, not just the two databases named here.
+main_db:
+  host: postal-mariadb
+  port: 3306
+  username: root
+  database: postal
+
+message_db:
+  host: postal-mariadb
+  port: 3306
+  username: root
+  prefix: postal
+
+# NOTE: there is deliberately no `rabbitmq:` block here.
+#
+# Postal 3.x does not use RabbitMQ at all -- lib/postal/config_schema.rb defines
+# no `rabbitmq` group, there is no bunny/amqp dependency in the Gemfile, and the
+# queue is a MariaDB table (`queued_messages`). A `rabbitmq:` block in a
+# `version: 2` file is not an error and not a warning; Konfig's YAML source
+# simply discards keys the schema does not declare. So the block that used to
+# live here did nothing except keep a live credential in a tracked file.
+#
+# Verified on this host: `rabbitmqctl list_connections` and `list_queues` are
+# both empty while mail flows normally. The postal-rabbitmq service in
+# compose-mail.yml is likewise vestigial and can be removed.
+
+smtp_server:
+  default_bind_address: "::"
+  default_port: 25
+  # STARTTLS on :25 and :587 using the certificate Traefik obtained and
+  # traefik-certs-dumper wrote out. Traefik renews it and the dumper rewrites
+  # these files, but Postal only reads them at process start -- see the
+  # renewal cron in the setup guide.
+  tls_enabled: true
+  tls_certificate_path: /certs/mail.labnexus.africa/certificate.crt
+  tls_private_key_path: /certs/mail.labnexus.africa/privatekey.key
+  ssl_version: SSLv23
+  # Traefik terminates :465 and forwards plaintext from inside the Docker
+  # network, so PROXY protocol is not in use.
+  proxy_protocol: false
+
+dns:
+  mx_records:
+    - mail.labnexus.africa
+    - labnexus.africa
+  spf_include: spf.mail.labnexus.africa
+  return_path_domain: rp.mail.labnexus.africa
+  route_domain: routes.mail.labnexus.africa
+  track_domain: track.mail.labnexus.africa
+  dkim_identifier: postal
+
+smtp:
+  # How Postal sends its own admin mail (password resets, invites, "message
+  # held" notifications). This is a SEPARATE path from postal.smtp_relays above
+  # -- it does not go through the queue, so it needs its own working route out.
+  #
+  # This was 127.0.0.1:25, which inside the postal-web container is that
+  # container itself. Nothing listens there (the SMTP server is a different
+  # container), so every admin mail failed with connection refused, including
+  # the password reset for the Postal UI itself. Pointing it at the same
+  # postal-relay sidecar is the simplest route that works and needs no
+  # credentials, since the sidecar only accepts the private Docker network.
+  host: postal-relay
+  port: 25
+  username:
+  password:
+  from_name: Postal
+  # Must be on a domain verified in Postal, otherwise it is unsigned and the
+  # upstream provider will likely refuse it. mail.labnexus.africa is verified;
+  # the bare apex labnexus.africa is not.
+  from_address: postal@mail.labnexus.africa
+
+# NOTE: no `rails.secret_key` here either -- it is supplied as the
+# RAILS_SECRET_KEY environment variable from .env (POSTAL_RAILS_SECRET_KEY),
+# wired up in compose-mail.yml.
+#
+# lib/postal/config.rb builds its config with Konfig::Sources::Environment
+# FIRST, so environment variables override anything in this file. Konfig derives
+# the variable name by upcasing and joining the schema path, so `rails.secret_key`
+# becomes RAILS_SECRET_KEY -- no prefix. Every container running Postal code
+# needs it (web, smtp, smtp-submission, worker), not just the web server.
+#
+# This file is tracked in git; .env is not. Generate with: openssl rand -hex 128
+#
+# If the variable is ever missing, Postal does NOT fail -- initializers/
+# secret_key.rb falls back to SecureRandom.hex(128) per process, which silently
+# invalidates every session on restart and differs between containers.
+
+logging:
+  highlight: false

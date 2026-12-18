@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="plateGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3B4A63"/>
+      <stop offset="100%" stop-color="#161E2E"/>
+    </linearGradient>
+    <radialGradient id="yellowGrad" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#FEF08A"/>
+      <stop offset="55%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#CA8A04"/>
+    </radialGradient>
+    <radialGradient id="grayGrad" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#94A3B8"/>
+      <stop offset="60%" stop-color="#64748B"/>
+      <stop offset="100%" stop-color="#3F4C60"/>
+    </radialGradient>
+  </defs>
+  <rect x="20" y="8" width="216" height="240" rx="40" fill="url(#plateGrad)" stroke="#0B1220" stroke-width="10"/>
+  <rect x="34" y="22" width="188" height="212" rx="26" fill="none" stroke="#4B5B78" stroke-width="3" opacity="0.5"/>
+  <g id="wells">
+    <g>
+      <circle cx="128" cy="58"  r="20" fill="#0B1220"/><circle cx="128" cy="58"  r="14" fill="url(#grayGrad)"/>
+      <circle cx="188" cy="58"  r="20" fill="#0B1220"/><circle cx="188" cy="58"  r="14" fill="url(#grayGrad)"/>
+      <circle cx="128" cy="105" r="20" fill="#0B1220"/><circle cx="128" cy="105" r="14" fill="url(#grayGrad)"/>
+      <circle cx="188" cy="105" r="20" fill="#0B1220"/><circle cx="188" cy="105" r="14" fill="url(#grayGrad)"/>
+      <circle cx="128" cy="152" r="20" fill="#0B1220"/><circle cx="128" cy="152" r="14" fill="url(#grayGrad)"/>
+      <circle cx="188" cy="152" r="20" fill="#0B1220"/><circle cx="188" cy="152" r="14" fill="url(#grayGrad)"/>
+    </g>
+    <g>
+      <circle cx="68" cy="58"  r="20" fill="#0B1220"/><circle cx="68" cy="58"  r="14" fill="url(#yellowGrad)"/>
+      <circle cx="68" cy="105" r="20" fill="#0B1220"/><circle cx="68" cy="105" r="14" fill="url(#yellowGrad)"/>
+      <circle cx="68" cy="152" r="20" fill="#0B1220"/><circle cx="68" cy="152" r="14" fill="url(#yellowGrad)"/>
+      <circle cx="68" cy="199" r="20" fill="#0B1220"/><circle cx="68" cy="199" r="14" fill="url(#yellowGrad)"/>
+      <circle cx="128" cy="199" r="20" fill="#0B1220"/><circle cx="128" cy="199" r="14" fill="url(#yellowGrad)"/>
+      <circle cx="188" cy="199" r="20" fill="#0B1220"/><circle cx="188" cy="199" r="14" fill="url(#yellowGrad)"/>
+    </g>
+  </g>
+</svg>

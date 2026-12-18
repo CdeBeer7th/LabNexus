@@ -1,0 +1,213 @@
+[project]
+name = "labnexus_server"
+version = "0.1.13"
+requires-python = ">=3.13"
+
+description = "La"
+license = { file = "LICENSE" }
+authors = [
+
+]
+maintainers = [
+
+
+]
+readme = "README.md"
+dependencies = [
+    "fastapi >=0.122.0,<1",
+    "uvicorn[standard] >=0.38.0,<1",
+    "gunicorn >=23.0.0,<24",
+    "fastapi-users >=15.0.1,<16",
+    "httpx-oauth >=0.16.1,<1",
+    "fastapi-users-db-sqlalchemy >=7.0.0,<8",
+    "pydantic >=2.12.5,<3",
+    "pydantic-settings >=2.12.0,<3",
+    "yarl >=1.22.0,<2",
+    "ujson >=5.12.1,<6",
+    "SQLAlchemy[asyncio] >=2.0.44,<3",
+    "asyncpg >=0.31.0,<1",
+    "aiofiles >=25.1.0,<26",
+    "httptools >=0.7.1,<1",
+    "loguru >=0.7.3,<1",
+    "pyenzyme[v1] >=2.2.2,<3",
+    "jinja2 >=3.1.2,<4",
+    "alembic>=1.18.4",
+    "geoip2>=5.2.0",
+    "openpyxl>=3.1.5",
+    "pyotp>=2.10.0",
+    "qrcode[pil]>=8.2",
+    "sentry-sdk>=2.66.1",
+    "labnexus-plate-parsers>=0.1.0",
+    "redis>=8.1.0",
+    # Kinetic parameter estimation (labnexus_server.kinetics). Deliberately
+    # NOT PySCeS/COPASI/Catalax: each drags a partly non-Python toolchain into
+    # the image and PySCeS writes model files to disk at import time, which is
+    # unacceptable inside a gunicorn worker. These three are pure wheels.
+    "numpy>=2.1",
+    "scipy>=1.14",
+    "sympy>=1.13",
+    # Validates mapped documents against files/specs/enzymeml-v2.json, the same
+    # schema the frontend hands to AJV, so soft and hard validation agree.
+    "jsonschema>=4.23",
+
+]
+
+[dependency-groups]
+dev = [
+  "pytest >=9.0.3,<10",
+  "ruff >=0.14.6,<1",
+  "mypy >=1.19.0,<2",
+  "pre-commit >=4.5.0,<5",
+  "pytest-cov >=7.0.0,<8",
+  "anyio >=4.11.0,<5",
+  "pytest-env >=1.2.0,<2",
+  "httpx >=0.28.1,<1",
+  "ipykernel>=7.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+default-groups = ["dev"]
+no-binary-package = [
+    # "python-libsbml",
+    # "python-libcombine"
+]
+
+# Keep this table last in [tool.uv]: a sub-table header ends the parent table,
+# so any bare key placed after it silently belongs to [tool.uv.sources].
+[tool.uv.sources]
+# The `vendor/labnexus_plate_parsers` git submodule, not a published release: the
+# repo is private, so a `git = ...` source would need credentials inside
+# `docker build`, whereas a submodule is already plain files in the build context.
+# Bump it with `git submodule update --remote vendor/labnexus_plate_parsers`.
+labnexus-plate-parsers = { path = "vendor/labnexus_plate_parsers" }
+
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+ignore_missing_imports = true
+allow_subclassing_any = true
+allow_untyped_calls = true
+pretty = true
+show_error_codes = true
+implicit_reexport = true
+allow_untyped_decorators = true
+warn_unused_ignores = false
+warn_return_any = false
+namespace_packages = true
+
+[tool.pytest.ini_options]
+addopts = "-p no:unraisableexception"
+filterwarnings = [
+    "error",
+    "ignore::DeprecationWarning",
+    "ignore:.*unclosed.*:ResourceWarning",
+]
+anyio_mode = "auto"
+env = [
+    "TEST_NEW_TEMPLATE_ENVIRONMENT=pytest",
+    "TEST_NEW_TEMPLATE_DB_BASE=test_new_template_test",
+]
+
+[tool.ruff]
+target-version = "py313"
+# List of enabled rulsets.
+# See https://docs.astral.sh/ruff/rules/ for more information.
+lint.select = [ "E",     # Error
+    "F",     # Pyflakes
+    "W",     # Pycodestyle
+    "C90",   # McCabe complexity
+    "I",     # Isort
+    "N",     # pep8-naming
+    "D",     # Pydocstyle
+    "ANN",   # Pytype annotations
+    "S",     # Bandit
+    "B",     # Bugbear
+    "C4",    # Comprehensions
+    "ISC",   # Implicit string concat
+    "PIE",   # Unnecessary code
+    "T20",   # Catch prints
+    "PYI",   # validate pyi files
+    "Q",     # Checks for quotes
+    "RSE",   # Checks raise statements
+    "RET",   # Checks return statements
+    "SLF",   # Self checks
+    "SIM",   # Simplificator
+    "PTH",   # Pathlib checks
+    "ERA",   # Checks for commented out code
+    "PL",    # PyLint checks
+    "RUF",   # Specific to Ruff checks
+	"FA102", # Future annotations
+	"UP",	 # Python updates
+]
+lint.ignore = [
+    "D105",    # Missing docstring in magic method
+    "D107",    # Missing docstring in __init__
+    "B008",    # Do not perform function calls in argument defaults
+    "D211",    # No blank lines allowed before class docstring
+    "D212",    # Multi-line docstring summary should start at the first line
+    "D401",    # First line should be in imperative mood
+    "D104",    # Missing docstring in public package
+    "D100",    # Missing docstring in public module
+    "D202",    # No blank lines allowed after function docstring
+    "ANN401",  # typing.Any are disallowed in `**kwargs
+    "PLR0913", # Too many arguments for function call
+    "D106",    # Missing docstring in public nested class
+]
+lint.mccabe = { max-complexity = 10 }
+exclude = [
+    ".venv/"
+]
+line-length = 88
+indent-width = 4
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = [
+    "S101",    # Use of assert detected
+	"PLC0415", # Import outside toplevel
+]
+
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+ignore-decorators = ["typing.overload"]
+
+[tool.ruff.lint.pylint]
+allow-magic-value-types = ["int", "str", "float", "bytes"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = [
+  "fastapi.Depends",
+  "fastapi.Query",
+]
+
+
+
+[fastapi-template.options]
+project_name = "labnexus_server"
+api_type = "rest"
+enable_redis = "None"
+enable_rmq = "None"
+ci_type = "github"
+enable_migrations = "None"
+enable_taskiq = "None"
+enable_kube = "None"
+kube_name = "labnexus-server"
+enable_routers = "True"
+enable_kafka = "None"
+enable_loguru = "True"
+traefik_labels = "True"
+add_dummy = "True"
+orm = "sqlalchemy"
+self_hosted_swagger = "True"
+prometheus_enabled = "None"
+sentry_enabled = "None"
+otlp_enabled = "None"
+pydanticv1 = "None"
+gunicorn = "True"
+add_users = "True"
+cookie_auth = "True"
+jwt_auth = "True"

@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="yellowGrad" cx="32%" cy="26%" r="80%">
+      <stop offset="0%"  stop-color="#FFFDF0"/>
+      <stop offset="22%" stop-color="#FEF08A"/>
+      <stop offset="60%" stop-color="#FACC15"/>
+      <stop offset="100%" stop-color="#B45309"/>
+    </radialGradient>
+    <linearGradient id="plateGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#4A15A0"/>
+      <stop offset="15%"  stop-color="#290C7C"/>
+      <stop offset="30%"  stop-color="#1E107A"/>
+      <stop offset="45%"  stop-color="#173173"/>
+      <stop offset="60%"  stop-color="#11516B"/>
+      <stop offset="75%"  stop-color="#0E5261"/>
+      <stop offset="90%"  stop-color="#0C4656"/>
+      <stop offset="100%" stop-color="#0F3A46"/>
+    </linearGradient>
+    <linearGradient id="plateBgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"   stop-color="#FFFFFF" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="wellInset" cx="50%" cy="35%" r="65%">
+      <stop offset="0%"   stop-color="#000000" stop-opacity="0"/>
+      <stop offset="55%"  stop-color="#000000" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45"/>
+    </radialGradient>
+    <linearGradient id="rimHighlight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%"  stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="plateBgMask" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <rect x="10" y="30" width="212" height="216" rx="36" fill="#FFFFFF"/>
+      <g fill="#000000">
+        <circle cx="116" cy="84"  r="20"/>
+        <circle cx="169" cy="84"  r="20"/>
+        <circle cx="116" cy="120" r="20"/>
+        <circle cx="169" cy="120" r="20"/>
+        <circle cx="116" cy="156" r="20"/>
+        <circle cx="169" cy="156" r="20"/>
+        <circle cx="64" cy="84"   r="20"/>
+        <circle cx="64" cy="120"  r="20"/>
+        <circle cx="64" cy="156"  r="20"/>
+        <circle cx="64" cy="193"  r="20"/>
+        <circle cx="116" cy="193" r="20"/>
+        <circle cx="169" cy="193" r="20"/>
+      </g>
+    </mask>
+
+    <filter id="dropShadowBig" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset in="blur" dx="4" dy="9" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.4" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="dropShadowWell" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur"/>
+      <feOffset in="blur" dx="1.5" dy="3" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.45" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="dropShadowFlourish" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="blur"/>
+      <feOffset in="blur" dx="2" dy="4" result="offsetBlur"/>
+      <feFlood flood-color="#000000" flood-opacity="0.4" result="color"/>
+      <feComposite in="color" in2="offsetBlur" operator="in" result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- the L's two strokes, stylised into tapered vintage-serif flourishes, lifted with a soft shadow -->
+  <g fill="url(#yellowGrad)" stroke="#8A4B08" stroke-width="4" stroke-linejoin="round" filter="url(#dropShadowFlourish)">
+    <path d="M 50,25 Q 50,12 64,4 Q 78,12 78,25 Z"/>
+    <path d="M 227,179 Q 240,179 250,193 Q 240,207 227,207 Z"/>
+  </g>
+
+  <!-- plate background: glass sheen -->
+  <rect x="10" y="30" width="212" height="216" rx="36" fill="url(#plateBgGrad)" mask="url(#plateBgMask)"/>
+
+  <!-- plate: beveled rounded-rectangle border, lifted off the page with a soft cast shadow
+       (base gradient + thin top-inside highlight for a rounded/tubular feel) -->
+  <g filter="url(#dropShadowBig)">
+    <rect x="10" y="30" width="212" height="216" rx="36" fill="none" stroke="url(#plateGrad)" stroke-width="10"/>
+    <rect x="12.5" y="32.5" width="207" height="211" rx="33.5" fill="none" stroke="url(#rimHighlight)" stroke-width="2" opacity="0.55"/>
+  </g>
+
+  <!-- wells: 3 columns x 4 rows -->
+  <g id="wells">
+    <!-- unselected wells: hollow, black outline with an inset shadow suggesting a drilled socket -->
+    <g filter="url(#dropShadowWell)">
+      <g fill="none" stroke="#000000" stroke-width="7">
+        <circle cx="116" cy="84"  r="15"/>
+        <circle cx="169" cy="84"  r="15"/>
+        <circle cx="116" cy="120" r="15"/>
+        <circle cx="169" cy="120" r="15"/>
+        <circle cx="116" cy="156" r="15"/>
+        <circle cx="169" cy="156" r="15"/>
+      </g>
+      <g fill="url(#wellInset)">
+        <circle cx="116" cy="84"  r="11"/>
+        <circle cx="169" cy="84"  r="11"/>
+        <circle cx="116" cy="120" r="11"/>
+        <circle cx="169" cy="120" r="11"/>
+        <circle cx="116" cy="156" r="11"/>
+        <circle cx="169" cy="156" r="11"/>
+      </g>
+    </g>
+    <!-- selected wells forming an "L": glossy yellow beads -->
+    <g fill="url(#yellowGrad)" stroke="#8A4B08" stroke-width="7" filter="url(#dropShadowWell)">
+      <circle cx="64" cy="84"  r="15"/>
+      <circle cx="64" cy="120" r="15"/>
+      <circle cx="64" cy="156" r="15"/>
+      <circle cx="64" cy="193" r="15"/>
+      <circle cx="116" cy="193" r="15"/>
+      <circle cx="169" cy="193" r="15"/>
+    </g>
+  </g>
+</svg>

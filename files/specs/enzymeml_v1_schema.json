@@ -1,0 +1,879 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/EnzymeML/PyEnzyme/tree/main/pyenzyme/v1",
+  "title": "EnzymeMLDocument",
+  "description": "Root container object that stores all experiment information for an EnzymeML v1 document (PyEnzyme 1.1.x).",
+  "type": "object",
+  "required": ["name"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "title": "Name",
+      "description": "Title of the EnzymeML document and corresponding experiment.",
+      "type": "string"
+    },
+    "pubmedid": {
+      "title": "PubMed ID",
+      "description": "PubMed identifier referencing a publication for this experiment.",
+      "type": "string"
+    },
+    "url": {
+      "title": "URL",
+      "description": "URL referencing the experiment or its related data repository entry.",
+      "type": "string",
+      "format": "uri"
+    },
+    "doi": {
+      "title": "DOI",
+      "description": "Digital Object Identifier (DOI) of the experiment or related publication.",
+      "type": "string"
+    },
+    "created": {
+      "title": "Created",
+      "description": "ISO 8601 datetime string for when the document was originally created.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "modified": {
+      "title": "Modified",
+      "description": "ISO 8601 datetime string for the last time the document was modified.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "creator_dict": {
+      "title": "Creator Dictionary",
+      "description": "Map of author/creator identifiers to Creator objects describing who created this document.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Creator"
+      }
+    },
+    "vessel_dict": {
+      "title": "Vessel Dictionary",
+      "description": "Map of vessel identifiers (e.g. 'v0') to Vessel objects describing reaction containers.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Vessel"
+      }
+    },
+    "reactant_dict": {
+      "title": "Reactant Dictionary",
+      "description": "Map of reactant/small-molecule identifiers (e.g. 's0') to Reactant objects.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Reactant"
+      }
+    },
+    "protein_dict": {
+      "title": "Protein Dictionary",
+      "description": "Map of protein/enzyme identifiers (e.g. 'p0') to Protein objects.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Protein"
+      }
+    },
+    "complex_dict": {
+      "title": "Complex Dictionary",
+      "description": "Map of complex identifiers (e.g. 'c0') to Complex objects representing multi-species assemblies.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Complex"
+      }
+    },
+    "reaction_dict": {
+      "title": "Reaction Dictionary",
+      "description": "Map of reaction identifiers (e.g. 'r0') to EnzymeReaction objects.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/EnzymeReaction"
+      }
+    },
+    "unit_dict": {
+      "title": "Unit Dictionary",
+      "description": "Map of unit identifiers (e.g. 'u0') to UnitDefinition objects used throughout this document.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/UnitDefinition"
+      }
+    },
+    "measurement_dict": {
+      "title": "Measurement Dictionary",
+      "description": "Map of measurement identifiers (e.g. 'm0') to Measurement objects containing experimental time-course data.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/Measurement"
+      }
+    },
+    "file_dict": {
+      "title": "File Dictionary",
+      "description": "Map of file identifiers to embedded file content (base64-encoded or plain text), used within OMEX archives.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  },
+
+  "definitions": {
+
+    "Creator": {
+      "title": "Creator",
+      "description": "Metadata about an author or contributor to this EnzymeML document.",
+      "type": "object",
+      "required": ["given_name", "family_name", "mail"],
+      "additionalProperties": false,
+      "properties": {
+        "given_name": {
+          "title": "Given Name",
+          "description": "First (given) name of the creator.",
+          "type": "string"
+        },
+        "family_name": {
+          "title": "Family Name",
+          "description": "Last (family) name of the creator.",
+          "type": "string"
+        },
+        "mail": {
+          "title": "Email",
+          "description": "Email address of the creator.",
+          "type": "string",
+          "format": "email"
+        }
+      }
+    },
+
+    "Vessel": {
+      "title": "Vessel",
+      "description": "Metadata describing a reaction vessel (e.g. Eppendorf tube, well-plate well) in which species are contained.",
+      "type": "object",
+      "required": ["name", "volume", "unit"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "description": "Human-readable name of the vessel.",
+          "type": "string"
+        },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this vessel.",
+          "type": "string",
+          "pattern": "^v[\\d]+$"
+        },
+        "meta_id": {
+          "title": "Meta ID",
+          "description": "SBML meta-identifier used when converting to SBML format.",
+          "type": "string"
+        },
+        "volume": {
+          "title": "Volume",
+          "description": "Volume of the vessel.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "title": "Unit",
+          "description": "Unit of the volume (e.g. 'ml', 'l').",
+          "type": "string"
+        },
+        "constant": {
+          "title": "Constant",
+          "description": "Whether the volume remains constant throughout the experiment.",
+          "type": "boolean",
+          "default": true
+        },
+        "uri": {
+          "title": "URI",
+          "description": "Optional URI providing additional annotation for this vessel.",
+          "type": "string"
+        },
+        "creator_id": {
+          "title": "Creator ID",
+          "description": "Reference to the creator responsible for this vessel entry.",
+          "type": "string"
+        }
+      }
+    },
+
+    "AbstractSpecies": {
+      "title": "AbstractSpecies",
+      "description": "Abstract base fields shared by all species types (Reactant, Protein, Complex).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "description": "Human-readable name of the species.",
+          "type": "string"
+        },
+        "meta_id": {
+          "title": "Meta ID",
+          "description": "SBML meta-identifier used when converting to SBML format.",
+          "type": "string"
+        },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this species.",
+          "type": "string"
+        },
+        "vessel_id": {
+          "title": "Vessel ID",
+          "description": "Identifier of the vessel in which this species resides.",
+          "type": "string",
+          "pattern": "^v[\\d]+$"
+        },
+        "init_conc": {
+          "title": "Initial Concentration",
+          "description": "Initial concentration of the species at the start of the experiment.",
+          "type": "number",
+          "minimum": 0.0
+        },
+        "constant": {
+          "title": "Constant",
+          "description": "Whether the species concentration remains constant (not consumed or produced).",
+          "type": "boolean",
+          "default": false
+        },
+        "boundary": {
+          "title": "Boundary",
+          "description": "Whether the species is a boundary condition (SBML boundary species).",
+          "type": "boolean",
+          "default": false
+        },
+        "unit": {
+          "title": "Unit",
+          "description": "Unit of the concentration (e.g. 'mmole / l').",
+          "type": "string"
+        },
+        "ontology": {
+          "title": "Ontology",
+          "description": "SBO term providing a controlled-vocabulary annotation for this species (e.g. 'SBO:0000247').",
+          "type": "string"
+        },
+        "uri": {
+          "title": "URI",
+          "description": "Optional URI providing additional semantic annotation.",
+          "type": "string"
+        },
+        "creator_id": {
+          "title": "Creator ID",
+          "description": "Reference to the creator responsible for this species entry.",
+          "type": "string"
+        }
+      }
+    },
+
+    "Reactant": {
+      "title": "Reactant",
+      "description": "A small molecule, substrate, product, or other low-molecular-weight chemical species participating in a reaction.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "allOf": [{ "$ref": "#/definitions/AbstractSpecies" }],
+      "properties": {
+        "name":        { "type": "string" },
+        "meta_id":     { "type": "string" },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this reactant (pattern: 's<N>').",
+          "type": "string",
+          "pattern": "^s[\\d]+$"
+        },
+        "vessel_id":   { "type": "string", "pattern": "^v[\\d]+$" },
+        "init_conc":   { "type": "number", "minimum": 0.0 },
+        "constant":    { "type": "boolean", "default": false },
+        "boundary":    { "type": "boolean", "default": false },
+        "unit":        { "type": "string" },
+        "ontology":    { "type": "string" },
+        "uri":         { "type": "string" },
+        "creator_id":  { "type": "string" },
+        "smiles": {
+          "title": "SMILES",
+          "description": "SMILES string encoding the molecular structure of this reactant.",
+          "type": "string"
+        },
+        "inchi": {
+          "title": "InChI",
+          "description": "IUPAC International Chemical Identifier (InChI) string for this reactant.",
+          "type": "string"
+        },
+        "chebi_id": {
+          "title": "ChEBI ID",
+          "description": "ChEBI database identifier for this reactant (e.g. 'CHEBI:17234').",
+          "type": "string"
+        }
+      }
+    },
+
+    "Protein": {
+      "title": "Protein",
+      "description": "A protein or enzyme species participating in a reaction.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "allOf": [{ "$ref": "#/definitions/AbstractSpecies" }],
+      "properties": {
+        "name":        { "type": "string" },
+        "meta_id":     { "type": "string" },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this protein (pattern: 'p<N>').",
+          "type": "string",
+          "pattern": "^p[\\d]+$"
+        },
+        "vessel_id":   { "type": "string", "pattern": "^v[\\d]+$" },
+        "init_conc":   { "type": "number", "minimum": 0.0 },
+        "constant":    { "type": "boolean", "default": false },
+        "boundary":    { "type": "boolean", "default": false },
+        "unit":        { "type": "string" },
+        "ontology":    { "type": "string" },
+        "uri":         { "type": "string" },
+        "creator_id":  { "type": "string" },
+        "sequence": {
+          "title": "Sequence",
+          "description": "Amino-acid sequence of the protein in single-letter code.",
+          "type": "string"
+        },
+        "ecnumber": {
+          "title": "EC Number",
+          "description": "Enzyme Commission (EC) number classifying the catalytic activity (e.g. '1.1.1.1').",
+          "type": "string"
+        },
+        "organism": {
+          "title": "Organism",
+          "description": "Name of the source organism from which this protein originates.",
+          "type": "string"
+        },
+        "organism_tax_id": {
+          "title": "Organism Taxonomy ID",
+          "description": "NCBI Taxonomy identifier for the source organism.",
+          "type": "string"
+        },
+        "uniprotid": {
+          "title": "UniProt ID",
+          "description": "UniProt accession number for this protein (e.g. 'P07327').",
+          "type": "string"
+        }
+      }
+    },
+
+    "Complex": {
+      "title": "Complex",
+      "description": "A macromolecular complex or enzyme-substrate intermediate species composed of multiple participating species.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "allOf": [{ "$ref": "#/definitions/AbstractSpecies" }],
+      "properties": {
+        "name":        { "type": "string" },
+        "meta_id":     { "type": "string" },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this complex (pattern: 'c<N>').",
+          "type": "string",
+          "pattern": "^c[\\d]+$"
+        },
+        "vessel_id":   { "type": "string", "pattern": "^v[\\d]+$" },
+        "init_conc":   { "type": "number", "minimum": 0.0 },
+        "constant":    { "type": "boolean", "default": false },
+        "boundary":    { "type": "boolean", "default": false },
+        "unit":        { "type": "string" },
+        "ontology":    { "type": "string" },
+        "uri":         { "type": "string" },
+        "creator_id":  { "type": "string" },
+        "participants": {
+          "title": "Participants",
+          "description": "List of species identifiers (reactant, protein, or other complex IDs) that make up this complex.",
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        }
+      }
+    },
+
+    "EnzymeReaction": {
+      "title": "EnzymeReaction",
+      "description": "An enzyme-catalyzed reaction, including its participants (educts, products, modifiers) and optional kinetic model.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "description": "Human-readable name for this reaction.",
+          "type": "string"
+        },
+        "reversible": {
+          "title": "Reversible",
+          "description": "Whether the reaction is reversible.",
+          "type": "boolean",
+          "default": false
+        },
+        "temperature": {
+          "title": "Temperature",
+          "description": "Temperature at which the reaction was conducted.",
+          "type": "number"
+        },
+        "temperature_unit": {
+          "title": "Temperature Unit",
+          "description": "Unit of the temperature value (e.g. 'C', 'K').",
+          "type": "string"
+        },
+        "ph": {
+          "title": "pH",
+          "description": "pH value at which the reaction was conducted.",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 14.0
+        },
+        "ontology": {
+          "title": "Ontology",
+          "description": "SBO term providing a controlled-vocabulary annotation for this reaction (e.g. 'SBO:0000176').",
+          "type": "string"
+        },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this reaction (pattern: 'r<N>').",
+          "type": "string",
+          "pattern": "^r[\\d]+$"
+        },
+        "meta_id": {
+          "title": "Meta ID",
+          "description": "SBML meta-identifier used when converting to SBML format.",
+          "type": "string"
+        },
+        "uri": {
+          "title": "URI",
+          "description": "Optional URI providing additional semantic annotation.",
+          "type": "string"
+        },
+        "creator_id": {
+          "title": "Creator ID",
+          "description": "Reference to the creator responsible for this reaction entry.",
+          "type": "string"
+        },
+        "model": {
+          "title": "Kinetic Model",
+          "description": "Optional kinetic rate law and estimated parameters associated with this reaction.",
+          "oneOf": [
+            { "$ref": "#/definitions/KineticModel" },
+            { "type": "null" }
+          ]
+        },
+        "educts": {
+          "title": "Educts",
+          "description": "List of substrate/educt species elements for this reaction.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReactionElement" },
+          "default": []
+        },
+        "products": {
+          "title": "Products",
+          "description": "List of product species elements for this reaction.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReactionElement" },
+          "default": []
+        },
+        "modifiers": {
+          "title": "Modifiers",
+          "description": "List of modifier (e.g. catalyst, inhibitor) species elements for this reaction.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/ReactionElement" },
+          "default": []
+        }
+      }
+    },
+
+    "ReactionElement": {
+      "title": "ReactionElement",
+      "description": "A species participating in a reaction as an educt, product, or modifier, including its stoichiometry.",
+      "type": "object",
+      "required": ["species_id"],
+      "additionalProperties": false,
+      "properties": {
+        "species_id": {
+          "title": "Species ID",
+          "description": "Identifier referencing the species (reactant, protein, or complex) participating in this reaction.",
+          "type": "string"
+        },
+        "stoichiometry": {
+          "title": "Stoichiometry",
+          "description": "Stoichiometric coefficient of this species in the reaction.",
+          "type": "number",
+          "default": 1.0
+        },
+        "constant": {
+          "title": "Constant",
+          "description": "Whether the stoichiometry is constant (true) or can be parameterized (false).",
+          "type": "boolean",
+          "default": false
+        },
+        "ontology": {
+          "title": "Ontology",
+          "description": "SBO term annotating the role of this species in the reaction (e.g. substrate, product, modifier).",
+          "type": "string"
+        }
+      }
+    },
+
+    "KineticModel": {
+      "title": "KineticModel",
+      "description": "A kinetic rate law model associated with an enzymatic reaction, including its mathematical equation and estimated parameters.",
+      "type": "object",
+      "required": ["name", "equation"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "description": "Human-readable name of the kinetic model (e.g. 'Michaelis-Menten').",
+          "type": "string"
+        },
+        "equation": {
+          "title": "Equation",
+          "description": "Mathematical rate equation as a string expression (using species IDs and parameter names).",
+          "type": "string"
+        },
+        "parameters": {
+          "title": "Parameters",
+          "description": "List of kinetic parameters defined in and estimated for this model.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/KineticParameter" },
+          "default": []
+        },
+        "ontology": {
+          "title": "Ontology",
+          "description": "SBO term classifying the kinetic law (e.g. 'SBO:0000028' for Michaelis-Menten).",
+          "type": "string"
+        }
+      }
+    },
+
+    "KineticParameter": {
+      "title": "KineticParameter",
+      "description": "A single estimated or fixed kinetic parameter within a kinetic model (e.g. Km, kcat, vmax).",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "description": "Symbol or name of the kinetic parameter as used in the rate equation.",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "description": "Estimated or assigned numeric value of the parameter.",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "description": "Unit of the parameter value (e.g. 'mmole / l', '1 / s').",
+          "type": "string"
+        },
+        "initial_value": {
+          "title": "Initial Value",
+          "description": "Initial value used as starting point for parameter estimation.",
+          "type": "number"
+        },
+        "upper": {
+          "title": "Upper Bound",
+          "description": "Upper bound constraint for parameter estimation.",
+          "type": "number"
+        },
+        "lower": {
+          "title": "Lower Bound",
+          "description": "Lower bound constraint for parameter estimation.",
+          "type": "number"
+        },
+        "is_global": {
+          "title": "Is Global",
+          "description": "Whether this parameter is shared (global) across all reactions (true) or local to one reaction (false).",
+          "type": "boolean",
+          "default": false
+        },
+        "stdev": {
+          "title": "Standard Deviation",
+          "description": "Standard deviation of the parameter estimate, reported after fitting.",
+          "type": "number"
+        },
+        "constant": {
+          "title": "Constant",
+          "description": "Whether this parameter is treated as a fixed constant (true) or allowed to be estimated (false).",
+          "type": "boolean",
+          "default": true
+        },
+        "ontology": {
+          "title": "Ontology",
+          "description": "SBO term annotating the biological meaning of this parameter (e.g. 'SBO:0000027' for Michaelis constant).",
+          "type": "string"
+        }
+      }
+    },
+
+    "Measurement": {
+      "title": "Measurement",
+      "description": "A single experimental measurement run, containing time-course data for one or more species under defined conditions.",
+      "type": "object",
+      "required": ["name", "temperature", "temperature_unit", "ph"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "description": "Human-readable name or label for this measurement run.",
+          "type": "string"
+        },
+        "temperature": {
+          "title": "Temperature",
+          "description": "Temperature at which this measurement was conducted.",
+          "type": "number"
+        },
+        "temperature_unit": {
+          "title": "Temperature Unit",
+          "description": "Unit of the temperature value (e.g. 'C', 'K').",
+          "type": "string"
+        },
+        "ph": {
+          "title": "pH",
+          "description": "pH value at which this measurement was conducted.",
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 14.0
+        },
+        "global_time": {
+          "title": "Global Time",
+          "description": "Shared time axis for all replicates in this measurement (when all replicates share the same time points).",
+          "type": "array",
+          "items": { "type": "number" },
+          "default": []
+        },
+        "global_time_unit": {
+          "title": "Global Time Unit",
+          "description": "Unit of the global time axis (e.g. 's', 'min', 'h').",
+          "type": "string"
+        },
+        "species_dict": {
+          "title": "Species Dictionary",
+          "description": "Map of species IDs to MeasurementData objects describing time-course concentrations and replicates for each species in this measurement.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/definitions/MeasurementData"
+          }
+        },
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this measurement (pattern: 'm<N>').",
+          "type": "string",
+          "pattern": "^m[\\d]+$"
+        },
+        "uri": {
+          "title": "URI",
+          "description": "Optional URI providing additional semantic annotation.",
+          "type": "string"
+        },
+        "creator_id": {
+          "title": "Creator ID",
+          "description": "Reference to the creator responsible for this measurement entry.",
+          "type": "string"
+        }
+      }
+    },
+
+    "MeasurementData": {
+      "title": "MeasurementData",
+      "description": "Time-course concentration data for a single species within one measurement run, including all replicates.",
+      "type": "object",
+      "required": ["init_conc", "unit", "measurement_id", "species_id"],
+      "additionalProperties": false,
+      "properties": {
+        "init_conc": {
+          "title": "Initial Concentration",
+          "description": "Initial concentration of the species at the start of this measurement.",
+          "type": "number",
+          "minimum": 0.0
+        },
+        "unit": {
+          "title": "Unit",
+          "description": "Unit of the concentration values for this species (e.g. 'mmole / l').",
+          "type": "string"
+        },
+        "measurement_id": {
+          "title": "Measurement ID",
+          "description": "Identifier of the parent Measurement object to which this data belongs.",
+          "type": "string",
+          "pattern": "^m[\\d]+$"
+        },
+        "species_id": {
+          "title": "Species ID",
+          "description": "Identifier of the species (reactant, protein, or complex) described by this data block.",
+          "type": "string"
+        },
+        "replicates": {
+          "title": "Replicates",
+          "description": "List of individual replicate time-series for this species in this measurement.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/Replicate" },
+          "default": []
+        }
+      }
+    },
+
+    "Replicate": {
+      "title": "Replicate",
+      "description": "A single replicate time-series of measured or calculated data for one species in one measurement.",
+      "type": "object",
+      "required": ["species_id", "measurement_id", "data_type", "data_unit", "time_unit"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "ID",
+          "description": "Optional unique identifier for this replicate.",
+          "type": "string"
+        },
+        "species_id": {
+          "title": "Species ID",
+          "description": "Identifier of the species to which this replicate belongs.",
+          "type": "string"
+        },
+        "measurement_id": {
+          "title": "Measurement ID",
+          "description": "Identifier of the parent Measurement object to which this replicate belongs.",
+          "type": "string",
+          "pattern": "^m[\\d]+$"
+        },
+        "data_type": {
+          "title": "Data Type",
+          "description": "Ontology-annotated type of measured data in this replicate.",
+          "$ref": "#/definitions/DataTypes"
+        },
+        "data_unit": {
+          "title": "Data Unit",
+          "description": "Unit of the data values in this replicate (e.g. 'mmole / l', 'abs').",
+          "type": "string"
+        },
+        "time_unit": {
+          "title": "Time Unit",
+          "description": "Unit of the time values in this replicate (e.g. 's', 'min', 'h').",
+          "type": "string"
+        },
+        "time": {
+          "title": "Time",
+          "description": "List of time points corresponding to each data measurement.",
+          "type": "array",
+          "items": { "type": "number" },
+          "default": []
+        },
+        "data": {
+          "title": "Data",
+          "description": "List of measured or calculated values at each time point.",
+          "type": "array",
+          "items": { "type": "number" },
+          "default": []
+        },
+        "is_calculated": {
+          "title": "Is Calculated",
+          "description": "Whether the data was computationally derived (true) or directly measured (false).",
+          "type": "boolean",
+          "default": false
+        },
+        "uri": {
+          "title": "URI",
+          "description": "Optional URI providing additional semantic annotation for this replicate.",
+          "type": "string"
+        },
+        "creator_id": {
+          "title": "Creator ID",
+          "description": "Reference to the creator who generated or uploaded this replicate.",
+          "type": "string"
+        }
+      }
+    },
+
+    "UnitDefinition": {
+      "title": "UnitDefinition",
+      "description": "A unit definition composed of one or more base SI units raised to specified exponents, following the SBML unit convention.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "ID",
+          "description": "Unique document-level identifier for this unit definition (e.g. 'u0').",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "description": "Human-readable name of the unit (e.g. 'mmole / l', '1 / s').",
+          "type": "string"
+        },
+        "base_units": {
+          "title": "Base Units",
+          "description": "List of base unit components that together define this derived unit.",
+          "type": "array",
+          "items": { "$ref": "#/definitions/BaseUnit" },
+          "default": []
+        }
+      }
+    },
+
+    "BaseUnit": {
+      "title": "BaseUnit",
+      "description": "A single base SI unit component with an exponent, scale, and multiplier, as defined by the SBML unit specification.",
+      "type": "object",
+      "required": ["kind", "exponent"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "title": "Kind",
+          "description": "The SBML base unit kind for this component.",
+          "$ref": "#/definitions/UnitType"
+        },
+        "exponent": {
+          "title": "Exponent",
+          "description": "The power to which the base unit is raised (may be fractional).",
+          "type": "number"
+        },
+        "multiplier": {
+          "title": "Multiplier",
+          "description": "A real-valued multiplier applied to the unit (default 1.0).",
+          "type": "number",
+          "default": 1.0
+        },
+        "scale": {
+          "title": "Scale",
+          "description": "An integer exponent of 10 applied as a prefix (e.g. -3 for 'milli', 0 for base unit).",
+          "type": "number",
+          "default": 0
+        }
+      }
+    },
+
+    "DataTypes": {
+      "title": "DataTypes",
+      "description": "Controlled vocabulary for the type of data recorded in a replicate.",
+      "type": "string",
+      "enum": ["abs", "biomass", "conc", "conversion", "feed", "peak-area"],
+      "enumDescriptions": {
+        "abs":        "Absorbance measurement (dimensionless optical density).",
+        "biomass":    "Biomass concentration measurement.",
+        "conc":       "Molar or mass concentration measurement.",
+        "conversion": "Substrate conversion or yield measurement (dimensionless or %).",
+        "feed":       "Feed rate or feeding profile data.",
+        "peak-area":  "Chromatographic or spectroscopic peak area."
+      }
+    },
+
+    "UnitType": {
+      "title": "UnitType",
+      "description": "SBML-defined base unit kinds used to construct derived unit definitions.",
+      "type": "string",
+      "enum": [
+        "ampere", "avogadro", "becquerel", "candela", "celsius",
+        "coulomb", "dimensionless", "farad", "gram", "gray",
+        "henry", "hertz", "item", "joule", "katal",
+        "kelvin", "kilogram", "litre", "lumen", "lux",
+        "metre", "mole", "newton", "ohm", "pascal",
+        "radian", "second", "siemens", "sievert", "steradian",
+        "tesla", "volt", "watt", "weber"
+      ]
+    }
+
+  }
+}

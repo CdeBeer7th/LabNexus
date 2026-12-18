@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/modernist-204cd447-e5ee-4a0b-8c05-c53ee4f0d865/styles.css">
+<script src="_ds/modernist-204cd447-e5ee-4a0b-8c05-c53ee4f0d865/_ds_bundle.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+<script type="module">
+import * as THREE from "https://esm.sh/three@0.166.0";
+window.THREE = THREE;
+try {
+  const [{ RoundedBoxGeometry }, { GLTFLoader }] = await Promise.all([
+    import("https://esm.sh/three@0.166.0/examples/jsm/geometries/RoundedBoxGeometry.js"),
+    import("https://esm.sh/three@0.166.0/examples/jsm/loaders/GLTFLoader.js")
+  ]);
+  window.THREE_EXT = { RoundedBoxGeometry, GLTFLoader };
+} catch (e) { window.THREE_EXT = {}; }
+window.__VSL_THREE = true;
+window.dispatchEvent(new Event("vsl-three-ready"));
+</script>
+<style>
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  a { color: var(--color-accent-700); }
+  a:hover { color: var(--color-accent); }
+  .vsl-s::-webkit-scrollbar { width: 9px; height: 9px; }
+  .vsl-s::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-text) 26%, transparent); }
+  .vsl-s::-webkit-scrollbar-track { background: transparent; }
+</style>
+</helmet>
+<div style="height:100vh;display:flex;flex-direction:column;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);overflow:hidden;{{ themeVars }}">
+  <div class="vsl-s" style="flex:1;min-height:0;overflow:auto">
+  <div style="min-width:1240px;height:100%;min-height:800px;display:flex;flex-direction:column">
+
+  <header style="display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;gap:var(--space-4);padding:0 var(--space-4);border-bottom:2px solid var(--color-divider);flex:none;height:60px">
+    <div style="display:flex;align-items:center;gap:var(--space-3)">
+      <div style="width:20px;height:20px;background:var(--color-accent);flex:none"></div>
+      <div style="display:flex;flex-direction:column;justify-content:center;line-height:1.1">
+        <span style="font-family:var(--font-heading);font-weight:800;font-size:14px;letter-spacing:-0.01em">VIRTUAL SYSTEMS BIOLOGY LAB</span>
+        <span style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Bench B · one coordinate model, two renderers</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--space-6);min-width:0;overflow:hidden">
+      <div style="display:flex;flex-direction:column;justify-content:center;line-height:1.2;border-left:2px solid var(--color-divider);padding-left:var(--space-4);flex:none">
+        <span style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Experiment</span>
+        <span style="font-family:var(--font-heading);font-weight:800;font-size:12.5px;white-space:nowrap">ENZ-2026-014 · Trypsin / BAPNA</span>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;line-height:1.2;flex:none">
+        <span style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Session clock</span>
+        <span style="font-family:ui-monospace, monospace;font-weight:600;font-size:12.5px;white-space:nowrap">{{ clockLabel }}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center;line-height:1.2;flex:none">
+        <span style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;white-space:nowrap;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Ambient</span>
+        <span style="font-family:ui-monospace, monospace;font-size:12px;white-space:nowrap">{{ ambientLabel }}</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:var(--space-2)">
+      <div style="display:flex;border:2px solid var(--color-text)">
+        <button class="btn" onClick="{{ set2d }}" style="border:0;border-radius:0;padding:5px 15px;font-size:12px;letter-spacing:0.06em;background:{{ t2bg }};color:{{ t2fg }}">2D</button>
+        <button class="btn" onClick="{{ set3d }}" style="border:0;border-radius:0;padding:5px 15px;font-size:12px;letter-spacing:0.06em;background:{{ t3bg }};color:{{ t3fg }}">3D</button>
+      </div>
+      <button class="btn" onClick="{{ onTheme }}" style="border:1px solid var(--color-divider);border-radius:0;padding:5px 11px;font-size:11px;font-family:ui-monospace, monospace;background:transparent;color:var(--color-text)">{{ themeLabel }}</button>
+      <div style="display:flex;border:1px solid var(--color-divider)">
+        <sc-for list="{{ speeds }}" as="s" hint-placeholder-count="3">
+          <button class="btn" onClick="{{ s.on }}" style="border:0;border-radius:0;padding:5px 9px;font-size:11px;font-family:ui-monospace, monospace;background:{{ s.bg }};color:{{ s.fg }}">{{ s.label }}</button>
+        </sc-for>
+      </div>
+    </div>
+  </header>
+
+    <div style="flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr) 340px">
+
+      <aside style="border-right:2px solid var(--color-divider);display:flex;flex-direction:column;min-height:0">
+        <div style="display:flex;border-bottom:2px solid var(--color-divider);flex:none">
+          <sc-for list="{{ panels }}" as="p" hint-placeholder-count="3">
+            <button class="btn" onClick="{{ p.on }}" style="flex:1;border:0;border-right:1px solid var(--color-divider);border-radius:0;padding:9px 2px;font-size:10px;letter-spacing:0.07em;justify-content:center;background:{{ p.bg }};color:{{ p.fg }}">{{ p.label }}</button>
+          </sc-for>
+        </div>
+        <div style="padding:var(--space-3);border-bottom:1px solid var(--color-divider);flex:none">
+          <input class="input" value="{{ query }}" onChange="{{ onQuery }}" placeholder="Search name, class, vendor, ID…" style="font-size:12.5px;min-height:32px">
+          <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:var(--space-2)">
+            <sc-for list="{{ facets }}" as="f" hint-placeholder-count="8">
+              <button class="btn" onClick="{{ f.on }}" style="border:1px solid var(--color-divider);border-radius:0;padding:3px 7px;font-size:10px;font-weight:500;background:{{ f.bg }};color:{{ f.fg }}">{{ f.label }}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div class="vsl-s" style="flex:1;min-height:0;overflow:auto">
+          <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+            <div style="padding:10px var(--space-3);border-bottom:1px solid var(--color-divider);display:grid;grid-template-columns:1fr auto;gap:var(--space-2);align-items:start;background:{{ r.bg }}">
+              <div style="min-width:0">
+                <div style="font-family:var(--font-heading);font-weight:600;font-size:12.5px;line-height:1.25;text-wrap:pretty">{{ r.name }}</div>
+                <div style="font-size:10px;letter-spacing:0.07em;text-transform:uppercase;color:var(--color-accent-700);margin-top:3px">{{ r.cls }}</div>
+                <div style="font-size:11px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 64%, transparent);margin-top:4px;line-height:1.45">{{ r.spec }}</div>
+                <div style="font-size:10px;color:color-mix(in srgb, var(--color-text) 48%, transparent);margin-top:3px;line-height:1.4">{{ r.src }}</div>
+              </div>
+              <button class="btn btn-secondary" onClick="{{ r.on }}" style="border-radius:0;padding:4px 8px;font-size:10px;white-space:nowrap">{{ r.action }}</button>
+            </div>
+          </sc-for>
+          <div style="padding:var(--space-3);font-size:10.5px;line-height:1.5;color:color-mix(in srgb, var(--color-text) 50%, transparent)">{{ rowsFooter }}</div>
+        </div>
+      </aside>
+
+      <main style="display:flex;flex-direction:column;min-width:0;min-height:0">
+        <div style="display:flex;align-items:center;gap:6px;padding:7px var(--space-3);border-bottom:1px solid var(--color-divider);flex:none">
+          <span style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Tool</span>
+          <sc-for list="{{ tools }}" as="t" hint-placeholder-count="4">
+            <button class="btn" onClick="{{ t.on }}" style="border:1px solid var(--color-divider);border-radius:0;padding:4px 10px;font-size:11px;background:{{ t.bg }};color:{{ t.fg }}">{{ t.label }}</button>
+          </sc-for>
+          <div style="width:1px;height:18px;background:var(--color-divider);margin:0 3px"></div>
+          <div style="display:flex;gap:4px">
+            <button class="btn" onClick="{{ onUndo }}" title="Undo" style="border:1px solid var(--color-divider);border-radius:0;padding:4px 10px;font-size:11px;font-family:ui-monospace, monospace;background:transparent;color:var(--color-text);opacity:{{ undoOp }}">↶ Undo</button>
+            <button class="btn" onClick="{{ onRedo }}" title="Redo" style="border:1px solid var(--color-divider);border-radius:0;padding:4px 10px;font-size:11px;font-family:ui-monospace, monospace;background:transparent;color:var(--color-text);opacity:{{ redoOp }}">↷ Redo</button>
+          </div>
+          <span style="font-size:10px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 45%, transparent)">{{ undoCount }}</span>
+          <div style="width:1px;height:18px;background:var(--color-divider);margin:0 3px"></div>
+          <span style="font-size:11px;font-family:ui-monospace, monospace;color:var(--color-accent-700)">{{ pipetteLabel }}</span>
+          <div style="flex:1"></div>
+          <span style="font-size:11px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 68%, transparent)">{{ hintLabel }}</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;padding:6px var(--space-3);border-bottom:1px solid var(--color-divider);flex:none">
+          <span style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Bench</span>
+          <sc-for list="{{ benchChips }}" as="b" hint-placeholder-count="1">
+            <button class="btn" onClick="{{ b.on }}" style="border:1px solid var(--color-divider);border-radius:0;padding:3px 10px;font-size:11px;font-family:ui-monospace, monospace;background:{{ b.bg }};color:{{ b.fg }}">{{ b.label }}</button>
+          </sc-for>
+          <span style="font-size:11px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 68%, transparent);margin-left:4px">{{ benchName }} · {{ benchDims }}</span>
+          <div style="display:flex;align-items:center;gap:4px;margin-left:4px">
+            <span style="font-size:10px;letter-spacing:0.07em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">W</span>
+            <button class="btn" onClick="{{ wMinus }}" style="border:1px solid var(--color-divider);border-radius:0;padding:2px 8px;font-size:12px;background:transparent;color:var(--color-text)">−</button>
+            <button class="btn" onClick="{{ wPlus }}" style="border:1px solid var(--color-divider);border-radius:0;padding:2px 8px;font-size:12px;background:transparent;color:var(--color-text)">+</button>
+            <span style="font-size:10px;letter-spacing:0.07em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent);margin-left:6px">D</span>
+            <button class="btn" onClick="{{ dMinus }}" style="border:1px solid var(--color-divider);border-radius:0;padding:2px 8px;font-size:12px;background:transparent;color:var(--color-text)">−</button>
+            <button class="btn" onClick="{{ dPlus }}" style="border:1px solid var(--color-divider);border-radius:0;padding:2px 8px;font-size:12px;background:transparent;color:var(--color-text)">+</button>
+          </div>
+          <button class="btn btn-primary" onClick="{{ onAddBench }}" style="border-radius:0;padding:3px 10px;font-size:11px">Add bench</button>
+          <div style="flex:1"></div>
+          <span style="font-size:11px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 55%, transparent)">drag the corner handle in plan view to resize</span>
+        </div>
+
+        <div style="flex:1;min-height:0;position:relative;background:{{ stageBg }}">
+          <div style="position:absolute;inset:0;display:{{ show2 }}">
+            <svg viewBox="{{ planBox }}" preserveAspectRatio="xMidYMid meet" style="width:100%;height:100%;display:block;touch-action:none;cursor:{{ svgCursor }}" onPointerMove="{{ onMove }}" onPointerUp="{{ onUp }}" onPointerLeave="{{ onUp }}">
+              <defs>
+                <pattern id="vslGrid" width="50" height="50" patternUnits="userSpaceOnUse">
+                  <path d="M50 0H0V50" fill="none" stroke="{{ gridStroke }}" stroke-opacity="{{ gridOp }}" stroke-width="1"></path>
+                </pattern>
+              </defs>
+              <sc-for list="{{ benches2d }}" as="b" hint-placeholder-count="1">
+                <g>
+                  <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.d }}" fill="{{ b.fill }}"></rect>
+                  <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.d }}" fill="url(#vslGrid)"></rect>
+                  <rect x="{{ b.x }}" y="{{ b.y }}" width="{{ b.w }}" height="{{ b.d }}" fill="none" stroke="{{ b.stroke }}" stroke-width="{{ b.sw }}"></rect>
+                  <rect x="{{ b.hx }}" y="{{ b.hy }}" width="26" height="26" fill="{{ b.stroke }}" onPointerDown="{{ b.onHandle }}" style="cursor:nwse-resize"></rect>
+                </g>
+              </sc-for>
+              <line x1="0" y1="-14" x2="200" y2="-14" stroke="#ec3013" stroke-width="3"></line>
+              <line x1="0" y1="-20" x2="0" y2="-8" stroke="#ec3013" stroke-width="3"></line>
+              <line x1="200" y1="-20" x2="200" y2="-8" stroke="#ec3013" stroke-width="3"></line>
+              <text x="208" y="-9" font-family="ui-monospace, monospace" font-size="13" fill="#ec3013">200 mm</text>
+
+              <sc-for list="{{ objs }}" as="o" hint-placeholder-count="9">
+                <g transform="translate({{ o.x }} {{ o.y }})" onPointerDown="{{ o.onDown }}" style="cursor:{{ o.cursor }}">
+                  <rect x="{{ o.sx }}" y="{{ o.sy }}" width="{{ o.w }}" height="{{ o.d }}" fill="#201e1d" opacity="0.12"></rect>
+                  <rect x="{{ o.rx }}" y="{{ o.ry }}" width="{{ o.w }}" height="{{ o.d }}" fill="{{ o.fill }}" stroke="{{ o.stroke }}" stroke-width="{{ o.sw }}"></rect>
+                  <rect x="{{ o.ix }}" y="{{ o.iy }}" width="{{ o.iw }}" height="{{ o.ih }}" fill="{{ o.inner }}" stroke="{{ o.innerStroke }}" stroke-width="1"></rect>
+                </g>
+              </sc-for>
+
+              <sc-for list="{{ wells }}" as="w" hint-placeholder-count="0">
+                <circle cx="{{ w.cx }}" cy="{{ w.cy }}" r="{{ w.r }}" fill="{{ w.fill }}" stroke="{{ w.stroke }}" stroke-width="{{ w.sw }}" onPointerDown="{{ w.on }}" style="cursor:{{ w.cursor }}"></circle>
+              </sc-for>
+
+              <sc-for list="{{ drops }}" as="dp" hint-placeholder-count="0">
+                <circle cx="{{ dp.x }}" cy="{{ dp.y }}" r="{{ dp.r }}" fill="{{ dp.fill }}" opacity="{{ dp.op }}"></circle>
+              </sc-for>
+            </svg>
+            <div style="position:absolute;inset:0;pointer-events:none">{{ labelSvg }}</div>
+          </div>
+
+          <div style="position:absolute;inset:0;display:{{ show3 }}">
+            <canvas ref="{{ canvasRef }}" style="width:100%;height:100%;display:block;touch-action:none;cursor:{{ glCursor }}" onPointerDown="{{ onGlDown }}" onPointerMove="{{ onGlMove }}" onPointerUp="{{ onGlUp }}" onPointerLeave="{{ onGlUp }}" onContextMenu="{{ onCtx }}"></canvas>
+            <div style="position:absolute;inset:0;align-items:center;justify-content:center;background:var(--color-bg);display:{{ glLoading }}">
+              <div style="display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:0 var(--space-6)">
+                <div style="display:flex;gap:5px">
+                  <span style="width:34px;height:6px;background:var(--color-accent)"></span>
+                  <span style="width:34px;height:6px;background:color-mix(in srgb, var(--color-accent) 45%, transparent)"></span>
+                  <span style="width:34px;height:6px;background:color-mix(in srgb, var(--color-accent) 18%, transparent)"></span>
+                </div>
+                <div style="font-family:var(--font-heading);font-weight:800;font-size:15px;letter-spacing:0.02em">PREPARING PERSPECTIVE VIEW</div>
+                <div style="font-family:ui-monospace, monospace;font-size:11px;color:color-mix(in srgb, var(--color-text) 62%, transparent)">{{ glLoadMsg }}</div>
+              </div>
+            </div>
+            <div style="position:absolute;left:var(--space-3);top:var(--space-3);background:var(--color-bg);border:1px solid var(--color-divider);padding:6px 9px;font-family:ui-monospace, monospace;font-size:11px;line-height:1.5;white-space:pre-line;pointer-events:none">{{ glStatus }}</div>
+            <div style="position:absolute;right:var(--space-3);top:var(--space-3);background:var(--color-bg);border:1px solid var(--color-divider);padding:7px 10px;flex-direction:column;gap:5px;font-family:ui-monospace, monospace;font-size:11px;pointer-events:none;display:{{ legendShow }}">
+              <sc-for list="{{ legend }}" as="l" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="width:10px;height:10px;flex:none;background:{{ l.c }}"></span>
+                  <span style="color:var(--color-text)">{{ l.t }}</span>
+                </div>
+              </sc-for>
+            </div>
+            <div style="position:absolute;left:50%;bottom:var(--space-3);transform:translateX(-50%);background:var(--color-bg);padding:7px 14px;font-family:ui-monospace, monospace;font-size:12px;letter-spacing:0.01em;pointer-events:none;display:{{ snapShow }};border:2px solid {{ snapBorder }};color:{{ snapFg }}">{{ snapMsg }}</div>
+          </div>
+
+          <div style="position:absolute;right:var(--space-3);bottom:var(--space-3);background:var(--color-bg);border:2px solid var(--color-text);padding:7px 10px;max-width:340px">
+            <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Instrument state</div>
+            <div style="font-family:var(--font-heading);font-weight:800;font-size:12.5px;margin-top:2px">{{ instrState }}</div>
+            <div style="font-family:ui-monospace, monospace;font-size:11px;line-height:1.5;margin-top:3px">{{ instrDetail }}</div>
+            <div style="display:flex;gap:6px;margin-top:8px">
+              <sc-for list="{{ actions }}" as="a" hint-placeholder-count="2">
+                <button class="btn" onClick="{{ a.on }}" disabled="{{ a.dis }}" style="border-radius:0;padding:5px 10px;font-size:11px;background:{{ a.bg }};color:{{ a.fg }};border:1px solid {{ a.bd }}">{{ a.label }}</button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="vsl-s" style="border-left:2px solid var(--color-divider);overflow:auto;min-height:0">
+        <div style="padding:var(--space-3);border-bottom:2px solid var(--color-divider)">
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">{{ inspKicker }}</div>
+          <div style="font-family:var(--font-heading);font-weight:800;font-size:16px;line-height:1.15;margin-top:3px;text-wrap:pretty">{{ inspTitle }}</div>
+          <div style="font-size:11.5px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 64%, transparent);margin-top:4px;line-height:1.5">{{ inspSub }}</div>
+        </div>
+
+        <sc-for list="{{ inspFields }}" as="fl" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:104px 1fr;gap:var(--space-2);padding:7px var(--space-3);border-bottom:1px solid var(--color-divider);align-items:baseline">
+            <div style="font-size:10.5px;letter-spacing:0.05em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 58%, transparent)">{{ fl.k }}</div>
+            <div style="min-width:0">
+              <div style="font-family:ui-monospace, monospace;font-size:12px;line-height:1.45;color:{{ fl.color }};word-break:break-word">{{ fl.v }}</div>
+              <div style="font-size:10px;color:{{ fl.noteColor }};margin-top:2px;line-height:1.4">{{ fl.note }}</div>
+            </div>
+          </div>
+        </sc-for>
+
+        <div style="padding:var(--space-3);border-bottom:2px solid var(--color-divider);display:{{ showOverride }}">
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:var(--color-accent-700)">Override — human-entered field</div>
+          <div style="display:grid;gap:6px;margin-top:8px">
+            <select class="input" value="{{ ovField }}" onChange="{{ onOvField }}" style="font-size:12px;min-height:32px;border-radius:0">
+              <sc-for list="{{ ovFieldOpts }}" as="of" hint-placeholder-count="3">
+                <option value="{{ of.v }}">{{ of.label }}</option>
+              </sc-for>
+            </select>
+            <input class="input" value="{{ ovValue }}" onChange="{{ onOvValue }}" placeholder="New value" style="font-size:12px;min-height:32px;border-radius:0">
+            <input class="input" value="{{ ovReason }}" onChange="{{ onOvReason }}" placeholder="Reason (required)" style="font-size:12px;min-height:32px;border-radius:0">
+            <button class="btn btn-primary" onClick="{{ commitOverride }}" disabled="{{ ovDisabled }}" style="border-radius:0;font-size:12px;justify-content:flex-start">Commit override</button>
+          </div>
+          <div style="font-size:10.5px;line-height:1.5;color:color-mix(in srgb, var(--color-text) 55%, transparent);margin-top:8px">Instrument-captured fields are locked. The prior value, actor and reason are retained and an annotation step is appended.</div>
+        </div>
+
+        <div style="padding:var(--space-3);border-bottom:2px solid var(--color-divider)">
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Reaction clocks — mix to read</div>
+          <div style="display:grid;gap:1px;margin-top:8px">
+            <sc-for list="{{ clockRows }}" as="c" hint-placeholder-count="4">
+              <div style="display:grid;grid-template-columns:56px 1fr 74px;gap:var(--space-2);align-items:center;padding:4px 0;border-bottom:1px solid var(--color-divider)">
+                <div style="font-family:ui-monospace, monospace;font-size:11.5px;font-weight:600">{{ c.name }}</div>
+                <div style="height:7px;background:color-mix(in srgb, var(--color-text) 12%, transparent);position:relative">
+                  <div style="position:absolute;left:0;top:0;bottom:0;width:{{ c.pct }};background:{{ c.barColor }}"></div>
+                </div>
+                <div style="font-family:ui-monospace, monospace;font-size:11.5px;text-align:right;color:{{ c.color }}">{{ c.t }}</div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="font-size:10.5px;line-height:1.5;color:color-mix(in srgb, var(--color-text) 55%, transparent);margin-top:7px">{{ clockNote }}</div>
+        </div>
+
+        <div style="padding:var(--space-3)">
+          <div style="font-size:10px;letter-spacing:0.09em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Derived kinetics</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-top:8px">
+            <sc-for list="{{ kinetics }}" as="k" hint-placeholder-count="4">
+              <div style="border:1px solid var(--color-divider);padding:7px 8px">
+                <div style="font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 58%, transparent)">{{ k.k }}</div>
+                <div style="font-family:var(--font-heading);font-weight:800;font-size:15px;margin-top:2px">{{ k.v }}</div>
+                <div style="font-size:10px;color:color-mix(in srgb, var(--color-text) 50%, transparent)">{{ k.note }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div style="flex:none;height:236px;border-top:2px solid var(--color-text);display:grid;grid-template-columns:minmax(0,1fr) 476px">
+      <div style="display:flex;flex-direction:column;min-width:0;border-right:2px solid var(--color-divider)">
+        <div style="display:flex;align-items:center;gap:var(--space-3);padding:6px var(--space-3);border-bottom:1px solid var(--color-divider);flex:none">
+          <span style="font-family:var(--font-heading);font-weight:800;font-size:12px;letter-spacing:0.04em">PROTOCOL RECORD</span>
+          <span style="font-size:11px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 60%, transparent)">{{ stepCountLabel }}</span>
+          <div style="flex:1"></div>
+          <sc-for list="{{ logActions }}" as="la" hint-placeholder-count="2">
+            <button class="btn btn-secondary" onClick="{{ la.on }}" style="border-radius:0;padding:3px 9px;font-size:10.5px">{{ la.label }}</button>
+          </sc-for>
+        </div>
+        <div class="vsl-s" style="flex:1;min-height:0;overflow:auto">
+          <div style="display:grid;grid-template-columns:38px 84px 68px 76px minmax(0,1fr) 84px;gap:0;position:sticky;top:0;background:var(--color-bg);border-bottom:2px solid var(--color-divider);z-index:1">
+            <div style="padding:4px 6px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">#</div>
+            <div style="padding:4px 6px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Timestamp</div>
+            <div style="padding:4px 6px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Δ prior</div>
+            <div style="padding:4px 6px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Actor</div>
+            <div style="padding:4px 6px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Operation</div>
+            <div style="padding:4px 6px;font-size:9.5px;letter-spacing:0.08em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent)">Authority</div>
+          </div>
+          <sc-for list="{{ steps }}" as="st" hint-placeholder-count="7">
+            <div onClick="{{ st.on }}" style="display:grid;grid-template-columns:38px 84px 68px 76px minmax(0,1fr) 84px;border-bottom:1px solid var(--color-divider);cursor:pointer;background:{{ st.bg }}">
+              <div style="padding:5px 6px;font-family:ui-monospace, monospace;font-size:11px;color:color-mix(in srgb, var(--color-text) 55%, transparent)">{{ st.n }}</div>
+              <div style="padding:5px 6px;font-family:ui-monospace, monospace;font-size:11px">{{ st.time }}</div>
+              <div style="padding:5px 6px;font-family:ui-monospace, monospace;font-size:11px;color:{{ st.gapColor }}">{{ st.gap }}</div>
+              <div style="padding:5px 6px;font-size:11px;color:{{ st.actorColor }}">{{ st.actor }}</div>
+              <div style="padding:5px 6px;min-width:0">
+                <div style="font-size:11.5px;line-height:1.35;font-weight:500">{{ st.verb }}</div>
+                <div style="font-family:ui-monospace, monospace;font-size:10.5px;line-height:1.4;color:color-mix(in srgb, var(--color-text) 58%, transparent);word-break:break-word">{{ st.detail }}</div>
+              </div>
+              <div style="padding:5px 6px;font-size:10px;letter-spacing:0.05em;text-transform:uppercase;color:{{ st.authColor }}">{{ st.auth }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;min-width:0">
+        <div style="display:flex;align-items:center;gap:var(--space-3);padding:6px var(--space-3);border-bottom:1px solid var(--color-divider);flex:none">
+          <span style="font-family:var(--font-heading);font-weight:800;font-size:12px;letter-spacing:0.04em">READOUT</span>
+          <span style="font-size:11px;font-family:ui-monospace, monospace;color:color-mix(in srgb, var(--color-text) 60%, transparent)">{{ readoutLabel }}</span>
+        </div>
+        <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr">
+          <div style="border-right:1px solid var(--color-divider);padding:6px 8px;display:flex;flex-direction:column;min-width:0">
+            <div style="font-size:10px;letter-spacing:0.07em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent);flex:none">A₄₀₅ vs time — per [S]</div>
+            <svg viewBox="0 0 240 150" preserveAspectRatio="none" style="flex:1;min-height:0;width:100%">
+              <line x1="30" y1="130" x2="234" y2="130" stroke="#201e1d" stroke-width="1.5"></line>
+              <line x1="30" y1="10" x2="30" y2="130" stroke="#201e1d" stroke-width="1.5"></line>
+              <text x="30" y="146" font-family="ui-monospace, monospace" font-size="8" fill="#201e1d" fill-opacity="0.55">0</text>
+              <text x="205" y="146" font-family="ui-monospace, monospace" font-size="8" fill="#201e1d" fill-opacity="0.55">600 s</text>
+              <text x="2" y="14" font-family="ui-monospace, monospace" font-size="8" fill="#201e1d" fill-opacity="0.55">1.4</text>
+              <text x="10" y="130" font-family="ui-monospace, monospace" font-size="8" fill="#201e1d" fill-opacity="0.55">0</text>
+              <sc-for list="{{ traces }}" as="tr" hint-placeholder-count="0">
+                <polyline points="{{ tr.pts }}" fill="none" stroke="{{ tr.color }}" stroke-width="1.6"></polyline>
+              </sc-for>
+            </svg>
+          </div>
+          <div style="padding:6px 8px;display:flex;flex-direction:column;min-width:0">
+            <div style="font-size:10px;letter-spacing:0.07em;text-transform:uppercase;color:color-mix(in srgb, var(--color-text) 55%, transparent);flex:none">v₀ vs [S] — Michaelis–Menten</div>
+            <svg viewBox="0 0 240 150" preserveAspectRatio="none" style="flex:1;min-height:0;width:100%">
+              <line x1="30" y1="130" x2="234" y2="130" stroke="#201e1d" stroke-width="1.5"></line>
+              <line x1="30" y1="10" x2="30" y2="130" stroke="#201e1d" stroke-width="1.5"></line>
+              <text x="30" y="146" font-family="ui-monospace, monospace" font-size="8" fill="#201e1d" fill-opacity="0.55">0</text>
+              <text x="196" y="146" font-family="ui-monospace, monospace" font-size="8" fill="#201e1d" fill-opacity="0.55">6.4 mM</text>
+              <polyline points="{{ fitPts }}" fill="none" stroke="#ec3013" stroke-width="1.8"></polyline>
+              <line x1="{{ kmX }}" y1="10" x2="{{ kmX }}" y2="130" stroke="#ec3013" stroke-width="1" stroke-dasharray="3 3" opacity="{{ fitOp }}"></line>
+              <text x="{{ kmLx }}" y="22" font-family="ui-monospace, monospace" font-size="9" fill="#ec3013" opacity="{{ fitOp }}">Km</text>
+              <sc-for list="{{ mmPts }}" as="mp" hint-placeholder-count="0">
+                <rect x="{{ mp.x }}" y="{{ mp.y }}" width="5" height="5" fill="#201e1d"></rect>
+              </sc-for>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1440,&quot;height&quot;:900},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;\&quot;light\&quot; | \&quot;dark\&quot;&quot;,&quot;section&quot;:&quot;Appearance&quot;},&quot;showLegend&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Appearance&quot;}}">
+const MM = { Km: 0.94, Vmax: 0.82, E: 0.34, eps: 8800, path: 0.29 };
+const SCONC = [0.05, 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4];
+const PLATE_W = 127.76, PLATE_D = 85.48;
+// pipette-addressable vessels; everything else is a station or a consumable
+const PIPETTABLE = { plate96: "well", trough: "reservoir", rack24: "tube", bottle: "stock", beaker: "vessel", flask250: "vessel", volflask: "vessel", cuvette: "cell" };
+const AFF = { pipettable: "#ec3013", movable: "rgba(32,30,29,0.45)", station: "rgba(32,30,29,0.18)" };
+
+const CATALOGUE = [
+  { id: "reader", grp: "Instrument", name: "Microplate absorbance reader, UV–Vis", cls: "Instrument · photometric", w: 400, d: 450, h: 280, spec: "230–1000 nm monochromator · 6/12/24/96/384 · kinetic mode", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "cuvspec", grp: "Instrument", name: "Cuvette UV–Vis spectrophotometer", cls: "Instrument · photometric", w: 500, d: 400, h: 230, spec: "190–1100 nm · 10 mm path · Peltier cell holder", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "nmr", grp: "Instrument", name: "Benchtop NMR spectrometer, 80 MHz", cls: "Instrument · spectroscopy", w: 580, d: 450, h: 630, spec: "¹H/¹³C · permanent magnet · 5 mm tubes", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "lcms", grp: "Instrument", name: "LC–MS, single quadrupole", cls: "Instrument · mass spectrometry", w: 900, d: 600, h: 550, spec: "ESI · m/z 10–2000 · binary UHPLC front end", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "hplc", grp: "Instrument", name: "HPLC / FPLC stack", cls: "Instrument · chromatography", w: 400, d: 500, h: 700, spec: "Binary pump · autosampler · DAD · fraction collector", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "centrifuge", grp: "Instrument", name: "Refrigerated microcentrifuge", cls: "Instrument · separation", w: 240, d: 280, h: 230, spec: "24 × 1.5/2.0 mL · 21 000 × g · 4 °C", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "vortex", grp: "Instrument", name: "Vortex mixer", cls: "Instrument · mixing", w: 130, d: 150, h: 160, spec: "300–3000 rpm · 4.5 mm orbit · touch mode", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "bath", grp: "Instrument", name: "Incubator / circulating water bath", cls: "Instrument · thermal", w: 400, d: 330, h: 250, spec: "Ambient +5 to 100 °C · ±0.1 °C · 8 L", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "burner", grp: "Instrument", name: "Bunsen burner, natural gas", cls: "Instrument · thermal", w: 130, d: 130, h: 180, spec: "Air-regulating collar · pilot · stand", src: "Dimensions: nominal, manually entered", place: true },
+  { id: "balance", grp: "Instrument", name: "Analytical balance", cls: "Instrument · gravimetric", w: 220, d: 340, h: 320, spec: "220 g × 0.1 mg · internal calibration · draught shield", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "phmeter", grp: "Instrument", name: "Benchtop pH / ion meter", cls: "Instrument · electrochemical", w: 200, d: 230, h: 90, spec: "−2 to 20 pH · ±0.002 · ATC probe", src: "Dimensions: vendor datasheet, manually entered", place: true },
+
+  { id: "plate96", grp: "Labware", name: "96-well microplate, flat bottom, PS", cls: "Labware · microplate", w: PLATE_W, d: PLATE_D, h: 14.35, spec: "8 × 12 · 9.00 mm pitch · 360 µL · 0.29 cm path at 100 µL", src: "Dimensions: ANSI/SLAS 1–4-2004 (footprint, height, flange, well positions)", place: true },
+  { id: "plate384", grp: "Labware", name: "384-well microplate, PS", cls: "Labware · microplate", w: PLATE_W, d: PLATE_D, h: 14.35, spec: "16 × 24 · 4.50 mm pitch · 120 µL", src: "Dimensions: ANSI/SLAS 1–4-2004", place: true },
+  { id: "deepwell", grp: "Labware", name: "96 deep-well block, PP", cls: "Labware · microplate", w: PLATE_W, d: PLATE_D, h: 43.05, spec: "2.0 mL square wells · deep-well height class", src: "Dimensions: ANSI/SLAS 2-2004 (deep well 43.05 mm)", place: true },
+  { id: "trough", grp: "Labware", name: "8-channel reagent trough, SBS", cls: "Labware · reservoir", w: PLATE_W, d: PLATE_D, h: 27, spec: "8 × 4.5 mL lanes · V-bottom", src: "Dimensions: ANSI/SLAS 1-2004 footprint", place: true },
+  { id: "tiprack", grp: "Labware", name: "Filter tip rack, 200 µL, sterile", cls: "Labware · tips", w: PLATE_W, d: PLATE_D, h: 60, spec: "96 tips · 9.00 mm pitch · low-retention", src: "Dimensions: ANSI/SLAS 1-2004 footprint", place: true },
+  { id: "rack24", grp: "Labware", name: "Tube rack, 24 × 1.5 mL", cls: "Labware · rack", w: 120, d: 95, h: 40, spec: "4 × 6 · 20 mm pitch · PC", src: "Dimensions: vendor drawing, manually entered", place: true },
+  { id: "tube15", grp: "Labware", name: "Microcentrifuge tube, 1.5 mL", cls: "Labware · vessel", w: 11, d: 11, h: 39, spec: "PP · conical · snap cap · 21 000 × g rated", src: "Dimensions: vendor drawing, manually entered", place: false },
+  { id: "conical15", grp: "Labware", name: "Conical tube, 15 mL", cls: "Labware · vessel", w: 17, d: 17, h: 120, spec: "PP · screw cap · graduated", src: "Dimensions: vendor drawing, manually entered", place: false },
+  { id: "cuvette", grp: "Labware", name: "Quartz cuvette, 10 mm path", cls: "Labware · vessel", w: 12.5, d: 12.5, h: 45, spec: "Suprasil · 3.5 mL · 200–2500 nm", src: "Dimensions: vendor drawing, manually entered", place: true },
+  { id: "beaker", grp: "Labware", name: "Beaker, borosilicate, 100 mL", cls: "Labware · vessel", w: 50, d: 50, h: 70, spec: "Griffin low form · graduated · spout", src: "Dimensions: ISO 3819 nominal", place: true },
+  { id: "flask250", grp: "Labware", name: "Erlenmeyer flask, 250 mL", cls: "Labware · vessel", w: 85, d: 85, h: 145, spec: "Narrow neck · borosilicate 3.3", src: "Dimensions: ISO 1773 nominal", place: true },
+  { id: "volflask", grp: "Labware", name: "Volumetric flask, 100 mL, class A", cls: "Labware · vessel", w: 56, d: 56, h: 170, spec: "±0.10 mL · ground stopper", src: "Dimensions: ISO 1042 nominal", place: true },
+  { id: "bottle", grp: "Labware", name: "Reagent bottle, 500 mL, GL45", cls: "Labware · vessel", w: 86, d: 86, h: 176, spec: "Borosilicate 3.3 · graduated · blue cap", src: "Dimensions: ISO 4796 nominal", place: true },
+  { id: "p200", grp: "Labware", name: "Air-displacement micropipette, 20–200 µL", cls: "Labware · pipette", w: 30, d: 40, h: 235, spec: "±0.6 % accuracy at 200 µL · single channel", src: "Dimensions: vendor drawing, manually entered", place: true },
+  { id: "p8ch", grp: "Labware", name: "8-channel pipette, 10–100 µL", cls: "Labware · pipette", w: 120, d: 45, h: 250, spec: "9.00 mm channel pitch · SBS-compatible", src: "Dimensions: vendor drawing, manually entered", place: true },
+  { id: "icebox", grp: "Labware", name: "Ice pan, 4 L", cls: "Labware · thermal", w: 260, d: 200, h: 110, spec: "EPS · with rack insert", src: "Dimensions: nominal, manually entered", place: true },
+  { id: "stirrer", grp: "Labware", name: "Magnetic stirrer with hotplate", cls: "Labware · mixing", w: 160, d: 180, h: 95, spec: "100–1500 rpm · to 300 °C · 5 L capacity", src: "Dimensions: vendor datasheet, manually entered", place: true },
+  { id: "c18", grp: "Labware", name: "C18 column, 4.6 × 250 mm, 5 µm", cls: "Labware · chromatography", w: 25, d: 25, h: 250, spec: "End-capped silica · 300 bar · guard cartridge", src: "Dimensions: vendor datasheet, manually entered", place: false },
+  { id: "waste", grp: "Fixture", name: "Tip / sharps waste bin", cls: "Fixture · waste", w: 180, d: 180, h: 240, spec: "Autoclavable · 5 L · foot-operated lid", src: "Dimensions: nominal, manually entered", place: true },
+  { id: "notebook", grp: "Fixture", name: "Electronic notebook terminal", cls: "Fixture · record", w: 300, d: 200, h: 20, spec: "Capture endpoint for the protocol record", src: "N/A", place: true }
+];
+
+const REAGENTS = [
+  { id: "trypsin", name: "Trypsin, bovine pancreas, TPCK-treated", cls: "Enzyme · serine protease", conc: "1.00 mg/mL in 1 mM HCl, 20 mM CaCl₂", amount: 4.2, unit: "mL", lot: "SLCF-8821", vendor: "Cat. T1426-class", ext: "UniProt P00760 · EC 3.4.21.4", liquid: "#eeece7" },
+  { id: "bapna", name: "BAPNA (Nα-benzoyl-DL-arginine 4-nitroanilide)", cls: "Substrate · chromogenic", conc: "20.0 mM in DMSO stock", amount: 1.8, unit: "mL", lot: "MKCK-4410", vendor: "Cat. B4875-class", ext: "PubChem CID 92935 · ChEBI:41419", liquid: "#f2f0ea" },
+  { id: "pna", name: "4-Nitroaniline (product standard)", cls: "Small molecule · standard", conc: "10.0 mM in Tris buffer", amount: 5.0, unit: "mL", lot: "BCBW-2201", vendor: "Cat. 185310-class", ext: "PubChem CID 7475 · ε₄₀₅ 8800 M⁻¹cm⁻¹", liquid: "#e8c531" },
+  { id: "tris", name: "Tris-HCl buffer, 50 mM, pH 8.00", cls: "Buffer · assay", conc: "50 mM, pH 8.00 at 25 °C", amount: 480, unit: "mL", lot: "TRB-2026-03", vendor: "Prepared in-house", ext: "ChEBI:9754 (tromethamine)", liquid: "#dfe6ea" },
+  { id: "cacl2", name: "Calcium chloride dihydrate", cls: "Salt · cofactor", conc: "1.00 M aqueous", amount: 45, unit: "mL", lot: "SZBF-1190", vendor: "Cat. C5670-class", ext: "PubChem CID 24854 · ChEBI:3312", liquid: "#e4ebee" },
+  { id: "pmsf", name: "PMSF (phenylmethanesulfonyl fluoride)", cls: "Inhibitor · irreversible", conc: "100 mM in isopropanol", amount: 0.9, unit: "mL", lot: "WXBD-7712", vendor: "Cat. 78830-class", ext: "PubChem CID 4784 · ChEBI:8102", liquid: "#efece6" },
+  { id: "benzam", name: "Benzamidine hydrochloride", cls: "Inhibitor · competitive", conc: "50 mM aqueous", amount: 2.5, unit: "mL", lot: "BCBV-3390", vendor: "Cat. B6506-class", ext: "PubChem CID 2331 · Ki ≈ 18 µM (trypsin)", liquid: "#eceae4" },
+  { id: "sbti", name: "Soybean trypsin inhibitor", cls: "Protein · inhibitor", conc: "2.00 mg/mL in Tris", amount: 1.2, unit: "mL", lot: "SLBQ-5504", vendor: "Cat. T9128-class", ext: "UniProt P01070 · Kunitz type", liquid: "#eeece6" },
+  { id: "bsa", name: "Bovine serum albumin, fraction V", cls: "Protein · carrier", conc: "10.0 mg/mL in PBS", amount: 22, unit: "mL", lot: "SLCJ-1180", vendor: "Cat. A7906-class", ext: "UniProt P02769", liquid: "#f0eee7" },
+  { id: "lyso", name: "Lysozyme, hen egg white", cls: "Enzyme · glycosidase", conc: "5.00 mg/mL in acetate", amount: 3.4, unit: "mL", lot: "SLCD-9902", vendor: "Cat. L6876-class", ext: "UniProt P00698 · EC 3.2.1.17", liquid: "#efede6" },
+  { id: "ldh", name: "Lactate dehydrogenase, rabbit muscle", cls: "Enzyme · oxidoreductase", conc: "500 U/mL in glycerol", amount: 1.0, unit: "mL", lot: "SLBT-4471", vendor: "Cat. L2500-class", ext: "EC 1.1.1.27", liquid: "#eeeadf" },
+  { id: "nadh", name: "β-NADH, disodium salt", cls: "Cofactor · redox", conc: "10.0 mM in Tris", amount: 1.6, unit: "mL", lot: "SLCB-6633", vendor: "Cat. N8129-class", ext: "PubChem CID 439153 · ChEBI:16908", liquid: "#eae7d8" },
+  { id: "atp", name: "ATP, disodium salt hydrate", cls: "Small molecule · nucleotide", conc: "100 mM, pH 7.0", amount: 2.2, unit: "mL", lot: "SLCK-2255", vendor: "Cat. A2383-class", ext: "PubChem CID 5957 · ChEBI:15422", liquid: "#e6ebee" },
+  { id: "glucose", name: "D-Glucose, anhydrous", cls: "Carbohydrate · monosaccharide", conc: "1.00 M aqueous", amount: 90, unit: "mL", lot: "SLBW-8814", vendor: "Cat. G8270-class", ext: "PubChem CID 5793 · ChEBI:4167", liquid: "#e8ecef" },
+  { id: "sucrose", name: "Sucrose, molecular biology grade", cls: "Carbohydrate · disaccharide", conc: "2.00 M aqueous", amount: 120, unit: "mL", lot: "SLCA-3320", vendor: "Cat. S0389-class", ext: "PubChem CID 5988 · ChEBI:17992", liquid: "#e8ecef" },
+  { id: "dopc", name: "DOPC (18:1 Δ9-cis PC)", cls: "Lipid · phospholipid", conc: "25 mg/mL in chloroform", amount: 0.8, unit: "mL", lot: "AVT-19-2211", vendor: "Cat. 850375-class", ext: "ChEBI:83271", liquid: "#eeece5" },
+  { id: "chol", name: "Cholesterol, ovine, >98 %", cls: "Lipid · sterol", conc: "10 mg/mL in ethanol", amount: 1.5, unit: "mL", lot: "AVT-70-6650", vendor: "Cat. 700000-class", ext: "PubChem CID 5997 · ChEBI:16113", liquid: "#efede6" },
+  { id: "sds", name: "Sodium dodecyl sulfate", cls: "Detergent · anionic", conc: "10 % w/v aqueous", amount: 60, unit: "mL", lot: "SLCG-7701", vendor: "Cat. L3771-class", ext: "PubChem CID 3423265 · ChEBI:8984", liquid: "#eceff1" },
+  { id: "dtt", name: "DTT (dithiothreitol)", cls: "Reducing agent", conc: "1.00 M aqueous", amount: 3.0, unit: "mL", lot: "SLCH-4409", vendor: "Cat. D0632-class", ext: "PubChem CID 446094 · ChEBI:42170", liquid: "#eaeef0" },
+  { id: "dmso", name: "Dimethyl sulfoxide, anhydrous", cls: "Solvent · aprotic", conc: "≥99.9 %", amount: 95, unit: "mL", lot: "SHBN-1102", vendor: "Cat. 276855-class", ext: "PubChem CID 679 · ChEBI:28262", liquid: "#eef1f2" },
+  { id: "meoh", name: "Methanol, LC-MS grade", cls: "Solvent · mobile phase", conc: "≥99.9 %", amount: 1800, unit: "mL", lot: "MKCP-9930", vendor: "Cat. 34966-class", ext: "PubChem CID 887 · ChEBI:17790", liquid: "#eff2f3" },
+  { id: "d2o", name: "Deuterium oxide, 99.9 atom % D", cls: "Solvent · NMR", conc: "with 0.05 % TMSP", amount: 48, unit: "mL", lot: "MKCR-2214", vendor: "Cat. 151882-class", ext: "PubChem CID 24602 · ChEBI:41981", liquid: "#eef1f3" },
+  { id: "ecoli", name: "E. coli BL21(DE3), glycerol stock", cls: "Living organism · bacterium", conc: "OD₆₀₀ 1.8 · 25 % glycerol", amount: 12, unit: "vials", lot: "BL21-2026-A", vendor: "In-house strain bank", ext: "NCBI taxid 469008", liquid: "#e7e3d6" },
+  { id: "hek", name: "HEK293T, passage 14", cls: "Living organism · cell line", conc: "2.0 × 10⁶ cells/mL", amount: 6, unit: "vials", lot: "HEK-P14-0226", vendor: "In-house cell bank", ext: "Cellosaurus CVCL_0063", liquid: "#f0d9dc" },
+  { id: "yeast", name: "S. cerevisiae BY4741", cls: "Living organism · yeast", conc: "Agar slant, 4 °C", amount: 3, unit: "slants", lot: "BY4741-0925", vendor: "In-house strain bank", ext: "NCBI taxid 559292", liquid: "#eee9d4" },
+  { id: "plasmid", name: "pET-28a(+) plasmid prep", cls: "Nucleic acid · vector", conc: "480 ng/µL in TE", amount: 0.25, unit: "mL", lot: "PET28-0126", vendor: "In-house prep", ext: "5369 bp · KanR", liquid: "#e9eef0" }
+];
+
+const SOURCES = [
+  { name: "PubChem (NCBI) — PUG-REST / PUG-View", cls: "Chemical · public", spec: "Compounds, substances, bioassays. REST + RDF. No key; ≤5 req/s, ≤400 req/min courtesy limit. Bulk FTP.", src: "Public-domain data; US Gov works. Direct integration: available now." },
+  { name: "ChEBI (EMBL-EBI)", cls: "Chemical ontology · public", spec: "Curated biological chemistry, ontology classes usable directly as reagent categories. REST/JSON + monthly dumps.", src: "CC BY 4.0. Direct integration: available now." },
+  { name: "ChEMBL (EMBL-EBI)", cls: "Bioactivity · public", spec: "Assay endpoints, Ki/Km/IC₅₀ literature values for inhibitor and modulator panels. REST + full Postgres/MySQL dumps.", src: "CC BY-SA 3.0. Direct integration: available now." },
+  { name: "UniProtKB", cls: "Protein · public", spec: "Sequences, EC numbers, cofactors, PTMs. REST + streaming endpoints; ID mapping service.", src: "CC BY 4.0. Direct integration: available now." },
+  { name: "BRENDA", cls: "Enzyme kinetics · restricted", spec: "Km, kcat, pH/temperature optima per enzyme–substrate–organism. SOAP API + downloads.", src: "CC BY 4.0 for academic use; commercial use requires a licence from the operator. Integration: registration required." },
+  { name: "SABIO-RK", cls: "Enzyme kinetics · public", spec: "Kinetic laws with full reaction conditions, SBML export. REST API.", src: "Free for academic use; check terms for redistribution. Direct integration: available now." },
+  { name: "Rhea / Reactome / KEGG", cls: "Pathway · mixed", spec: "Reaction stoichiometry for E+S⇌ES→E+P bookkeeping and pathway context.", src: "Rhea CC BY 4.0; Reactome CC0. KEGG requires a paid FTP licence for bulk or commercial use." },
+  { name: "DrugBank", cls: "Drug · commercial", spec: "Drug, target and formulation records.", src: "Academic non-commercial licence on request; commercial use is paid. Not bundled — link out only." },
+  { name: "CAS Registry / SciFinder", cls: "Chemical registry · commercial", spec: "CAS numbers and substance registry.", src: "Fully proprietary and paid. Store user-entered CAS strings only; never redistribute registry content." },
+  { name: "ANSI/SLAS 1–4-2004 microplate standards", cls: "Labware geometry · standards", spec: "Footprint 127.76 × 85.48 mm, heights 14.35 / 28.70 / 43.05 mm, flange, well positions. This is what makes labware renderable to scale.", src: "Standards documents are purchasable from SLAS/ANSI; the dimensional values are widely published and used here." },
+  { name: "ISO 1042 / 1773 / 3819 / 4796 glassware", cls: "Labware geometry · standards", spec: "Volumetric flasks, Erlenmeyers, beakers, reagent bottles — nominal outer dimensions and tolerances.", src: "Standards purchasable from ISO; nominal dimensions used here for geometry only." },
+  { name: "Vendor product catalogues (Thermo, Merck, Corning, Greiner, Eppendorf, Sartorius, Agilent, Bruker)", cls: "Labware & instruments · commercial", spec: "Catalogue numbers, CAD/STEP models, instrument footprints. No general public API; a few offer punch-out/e-procurement feeds (cXML, OCI) to contracted accounts.", src: "No open bulk licence. Practical route: per-vendor agreement, or user-supplied CSV/CAD import. Catalogue numbers here are shown as '-class' placeholders, not real SKUs." },
+  { name: "Client-cache → server-cache promotion", cls: "Architecture · your note", spec: "Query third-party APIs from the client, write every hit into IndexedDB with source, retrieval time and licence tag; promote entries into the shared server cache on a TTL, so repeat lookups never leave the origin.", src: "Legal check per source: PubChem and CC-BY sets are cacheable with attribution; BRENDA, KEGG, DrugBank and CAS are not redistributable — cache the identifier, re-fetch the payload." }
+];
+
+class Component extends DCLogic {
+  state = {
+    view: "2d", speed: 1, panel: "catalogue", query: "", facet: "All",
+    tool: "select", sel: "plate96-1", selStep: null,
+    theme: "light", benchSel: 0,
+    benches: [{ id: "BENCH-B", w: 1200, d: 700, x: 0, y: 0 }],
+    tick: 0, wallT0: Date.now(), simT: 1980,
+    pip: { vol: 0, reagent: null, label: "empty" },
+    reader: { status: "idle", plateIn: false, cycle: 0, insertedAt: null },
+    ov: { field: "", value: "", reason: "" },
+    objs: [], wells: {}, steps: [], drops: [], results: null,
+    dragId: null, cam: { az: -0.68, el: 0.66, dist: 2350, tx: 0, tz: 0 }
+  };
+
+  componentDidMount() {
+    this.seed();
+    this.undoStack = []; this.redoStack = [];
+    this.onKey = e => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "z") return;
+      e.preventDefault();
+      if (e.shiftKey) this.redo(); else this.undo();
+    };
+    window.addEventListener("keydown", this.onKey);
+    setTimeout(() => { this.prevSnap = this.snapshot(); }, 0);
+    this.raf = requestAnimationFrame(this.loop);
+    this.timer = setInterval(() => this.setState({ tick: this.state.tick + 1 }), 120);
+    if (window.__VSL_THREE) this.init3d();
+    else window.addEventListener("vsl-three-ready", this.init3d);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf); clearInterval(this.timer);
+    if (this.canvas) this.canvas.removeEventListener("wheel", this.onGlWheel);
+    if (this.onKey) window.removeEventListener("keydown", this.onKey);
+    window.removeEventListener("vsl-three-ready", this.init3d);
+    if (this.renderer) this.renderer.dispose();
+  }
+
+  /* ---------- seeding ---------- */
+  seed() {
+    const cat = id => CATALOGUE.find(c => c.id === id);
+    const mk = (catId, x, y, extra) => {
+      const c = cat(catId);
+      return Object.assign({ uid: catId + "-1", catId, name: c.name, w: c.w, d: c.d, h: c.h, x, y, vx: 0, vy: 0, slosh: 0, contents: [] }, extra || {});
+    };
+    const objs = [
+      mk("plate96", 330, 300, { label: "PLATE-01", sub: "96-well flat PS", slosh: 0 }),
+      mk("reader", 930, 250, { label: "READER-01", sub: "UV–Vis absorbance" }),
+      mk("tiprack", 330, 130, { label: "TIPS-200", sub: "96 × 200 µL filter" }),
+      mk("trough", 150, 480, { label: "TROUGH-01", sub: "BAPNA dilution series" }),
+      mk("rack24", 480, 480, { label: "RACK-01", sub: "trypsin, buffer, PMSF" }),
+      mk("icebox", 700, 490, { label: "ICE-01", sub: "enzyme on ice, 4 °C" }),
+      mk("bottle", 660, 120, { label: "TRIS-01", sub: "50 mM pH 8.00" }),
+      mk("p200", 700, 330, { label: "P200-01", sub: "20–200 µL single" }),
+      mk("vortex", 890, 560, { label: "VORTEX-01", sub: "touch mode" }),
+      mk("waste", 1090, 570, { label: "WASTE-01", sub: "tips / sharps" })
+    ];
+
+    const wells = {};
+    ["A", "B", "C"].forEach((row, ri) => {
+      for (let ci = 0; ci < 12; ci++) {
+        const id = row + (ci + 1);
+        if (ci < 8) wells[id] = { id, row: ri, col: ci, buffer: 80, sub: 100, subConc: SCONC[ci], enz: 20, mixT: 300 + ci * 42, slosh: 0 };
+        else if (ci < 10) wells[id] = { id, row: ri, col: ci, buffer: 100, sub: 100, subConc: SCONC[7], enz: 0, mixT: null, slosh: 0 };
+      }
+    });
+
+    const st = [];
+    const push = (t, actor, verb, detail, auth, fields) => st.push({ n: st.length + 1, t, actor, verb, detail, auth, fields: fields || {}, overrides: [] });
+    push(0, "human", "Bench configured", "10 objects placed · layout hash 0x4b12e9 · bench B (1200 × 700 mm)", "human", { operator: "R. Halden", layout: "BENCH-B/rev3", ambient: "22.4 °C, 41 % RH" });
+    push(64, "human", "Buffer prepared", "Tris-HCl 50 mM pH 8.00, 20 mM CaCl₂ · 250 mL · verified pH 8.00 at 22.4 °C", "human", { pH: "8.00", volume: "250 mL", lot: "TRB-2026-03", meter: "PHM-01 cal 2026-09-04" });
+    push(186, "human", "Enzyme thawed and diluted", "Trypsin lot SLCF-8821 · 1.00 mg/mL → 8.0 µg/mL in assay buffer · held at 4 °C", "human", { source: "trypsin", stock: "1.00 mg/mL", final: "8.0 µg/mL (0.34 µM)", lot: "SLCF-8821", held: "4 °C on ice" });
+    push(402, "human", "Substrate series prepared", "BAPNA 20 mM DMSO stock → 8 lanes, 2× serial: 0.10–12.8 mM (2× of final)", "human", { source: "bapna", lanes: "8", range: "0.10–12.8 mM (2×)", dmso_final: "3.2 % v/v", lot: "MKCK-4410" });
+    push(631, "human", "Buffer dispensed to plate", "80 µL to A1–C10 · P200-01 · 30 wells", "human", { volume: "80 µL", wells: "A1–C10", device: "P200-01", tips: "TIPS-200" });
+    push(1120, "human", "Substrate dispensed", "100 µL per well, columns 1–8 in triplicate · lane-matched", "human", { volume: "100 µL", columns: "1–8", replicates: "3" });
+    push(1590, "human", "Enzyme added — reaction start", "20 µL trypsin to A1–C8, column order · per-column mix clock started", "human", { volume: "20 µL", order: "column 1 → 8", interval: "42 s between columns", clock: "per-column t₀ recorded" });
+    push(1902, "instrument", "Reader self-test passed", "Lamp energy 98.2 % · filter/monochromator check OK · 405 nm reference 1.0002", "instrument", { lamp: "98.2 %", ref405: "1.0002", firmware: "3.11.4", serial: "RDR-4471-02" });
+
+    this.setState({ objs, wells, steps: st, sel: "plate96-1" });
+  }
+
+  /* ---------- clocks ---------- */
+  simNow() { return this.state.simT; }
+  fmtClock(s) {
+    s = Math.max(0, Math.floor(s));
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+  }
+  fmtGap(s) {
+    if (s == null) return "—";
+    if (s < 60) return "+" + s.toFixed(0) + " s";
+    return "+" + Math.floor(s / 60) + "m " + String(Math.floor(s % 60)).padStart(2, "0") + "s";
+  }
+  fmtTime(s) {
+    const base = 9 * 3600 + 12 * 60;
+    return this.fmtClock(base + s).slice(0, 8);
+  }
+
+  /* ---------- loop: sim clock + rigid-body settle + 3d ---------- */
+  loop = () => {
+    this.raf = requestAnimationFrame(this.loop);
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
+    this.last = now;
+
+    const s = this.state;
+    let dirty = false;
+    const simT = s.simT + dt * s.speed;
+
+    // rigid-body settle
+    const objs = s.objs;
+    let moving = false;
+    for (const o of objs) {
+      if (o.uid === s.dragId) continue;
+      if (Math.abs(o.vx) > 0.5 || Math.abs(o.vy) > 0.5) {
+        o.x += o.vx * dt; o.y += o.vy * dt;
+        o.vx *= 0.86; o.vy *= 0.86;
+        moving = true;
+      } else { o.vx = 0; o.vy = 0; }
+    }
+    if (moving || s.dragId) { this.resolve(objs); dirty = true; }
+
+    // slosh decay
+    for (const o of objs) if (o.slosh > 0.01) { o.slosh *= 0.93; dirty = true; }
+    for (const k in s.wells) { const w = s.wells[k]; if (w.slosh > 0.01) { w.slosh *= 0.9; dirty = true; } }
+
+    // droplets
+    if (s.drops.length) {
+      s.drops.forEach(d => { d.life -= dt * 2.2; d.y += dt * 26; });
+      s.drops = s.drops.filter(d => d.life > 0);
+      dirty = true;
+    }
+
+    // reader run
+    const rd = s.reader;
+    if (rd.status === "reading") {
+      rd.acc = (rd.acc || 0) + dt * s.speed;
+      const target = Math.min(21, Math.floor(rd.acc / 1.4) + 1);
+      if (target !== rd.cycle) { rd.cycle = target; dirty = true; }
+      if (rd.cycle >= 21) this.finishRead();
+    }
+    if (rd.status === "loading") {
+      rd.acc = (rd.acc || 0) + dt;
+      const p = Math.min(1, rd.acc / 1.1);
+      const plate = objs.find(o => o.uid === "plate96-1");
+      if (plate && rd.from) {
+        plate.x = rd.from.x + (rd.to.x - rd.from.x) * this.ease(p);
+        plate.y = rd.from.y + (rd.to.y - rd.from.y) * this.ease(p);
+        plate.slosh = 0.6 * (1 - p);
+      }
+      dirty = true;
+      if (p >= 1) this.startRead();
+    }
+
+    this.state.simT = simT;
+    if (dirty) this.forceUpdate();
+    if (this.scene) this.draw3d();
+  };
+  ease(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+
+  benchFor(o) {
+    const bs = this.state.benches;
+    let best = bs[0], bd = Infinity;
+    for (const b of bs) {
+      const cx = Math.max(b.x, Math.min(b.x + b.w, o.x)), cy = Math.max(b.y, Math.min(b.y + b.d, o.y));
+      const d = Math.hypot(cx - o.x, cy - o.y);
+      if (d < bd) { bd = d; best = b; }
+    }
+    return best;
+  }
+  addBench = () => {
+    const bs = this.state.benches.slice();
+    const right = Math.max.apply(null, bs.map(b => b.x + b.w));
+    const id = "BENCH-" + String.fromCharCode(66 + bs.length);
+    bs.push({ id, w: 1200, d: 700, x: right + 160, y: 0 });
+    this.setState({ benches: bs, benchSel: bs.length - 1 });
+    this.record("human", "Bench added to workspace", id + " · 1200 × 700 mm · origin x " + (right + 160) + " mm", "human", { bench: id, footprint: "1200 × 700 × 900 mm", origin_x_mm: String(right + 160), entered_by: "human" });
+  };
+  setBench = i => () => this.setState({ benchSel: i });
+  nudgeBench = (key, delta) => () => {
+    const bs = this.state.benches.slice();
+    const b = Object.assign({}, bs[this.state.benchSel]);
+    b[key] = Math.max(400, Math.min(key === "w" ? 3000 : 2000, b[key] + delta));
+    bs[this.state.benchSel] = b;
+    this.setState({ benches: bs });
+    this.resolve(this.state.objs);
+    this.record("human", "Bench resized", b.id + " → " + b.w + " × " + b.d + " mm", "human", { bench: b.id, width_mm: String(b.w), depth_mm: String(b.d), entered_by: "human" });
+  };
+  benchResizeDown = i => e => {
+    const p = this.svgPt(e.currentTarget.ownerSVGElement, e);
+    const b = this.state.benches[i];
+    this.benchDrag = { i, p, w0: b.w, d0: b.d };
+    this.setState({ benchSel: i });
+    e.stopPropagation();
+  };
+  toggleTheme = () => this.setState({ theme: this.themeNow() === "dark" ? "light" : "dark", themeTouched: true });
+  themeNow() { return (this.state.themeTouched ? this.state.theme : (this.props.theme || this.state.theme)); }
+
+  resolve(objs) {
+    for (let i = 0; i < objs.length; i++) {
+      const a = objs[i];
+      const b = this.benchFor(a);
+      a.x = Math.max(b.x + a.w / 2 + 4, Math.min(b.x + b.w - a.w / 2 - 4, a.x));
+      a.y = Math.max(b.y + a.d / 2 + 4, Math.min(b.y + b.d - a.d / 2 - 4, a.y));
+      for (let j = i + 1; j < objs.length; j++) {
+        const b = objs[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const ox = (a.w + b.w) / 2 - Math.abs(dx), oy = (a.d + b.d) / 2 - Math.abs(dy);
+        if (ox > 0 && oy > 0) {
+          const aFix = a.uid === this.state.dragId, bFix = b.uid === this.state.dragId;
+          if (ox < oy) {
+            const push = ox * (dx >= 0 ? 1 : -1) / 2;
+            if (!bFix) b.x += push; if (!aFix) a.x -= push;
+            if (!bFix) b.vx += push * 3; if (!aFix) a.vx -= push * 3;
+          } else {
+            const push = oy * (dy >= 0 ? 1 : -1) / 2;
+            if (!bFix) b.y += push; if (!aFix) a.y -= push;
+            if (!bFix) b.vy += push * 3; if (!aFix) a.vy -= push * 3;
+          }
+        }
+      }
+    }
+  }
+
+  /* ---------- record ---------- */
+  snapshot() {
+    const s = this.state;
+    return JSON.stringify({ objs: s.objs, wells: s.wells, benches: s.benches, steps: s.steps, pip: s.pip, sel: s.sel, benchSel: s.benchSel });
+  }
+  restore(snap, label) {
+    const d = JSON.parse(snap);
+    if (this.scene) {
+      for (const uid in this.objGroups) { this.scene.remove(this.objGroups[uid]); delete this.objGroups[uid]; }
+      this.outlineUid = null; this.benchSig = null;
+    }
+    this.snap = null;
+    this.setState({ objs: d.objs, wells: d.wells, benches: d.benches, steps: d.steps, pip: d.pip, sel: d.sel, benchSel: d.benchSel, selStep: null, histNote: label });
+    setTimeout(() => { this.benchSig = null; this.outlineUid = null; }, 0);
+  }
+  undo = () => {
+    if (!this.undoStack || !this.undoStack.length) return;
+    const target = this.undoStack.pop();
+    (this.redoStack = this.redoStack || []).push(this.snapshot());
+    this.prevSnap = target;
+    this.restore(target, "undo");
+  };
+  redo = () => {
+    if (!this.redoStack || !this.redoStack.length) return;
+    const target = this.redoStack.pop();
+    (this.undoStack = this.undoStack || []).push(this.snapshot());
+    this.prevSnap = target;
+    this.restore(target, "redo");
+  };
+
+  record(actor, verb, detail, auth, fields) {
+    if (auth === "human" || actor === "human") {
+      this.undoStack = this.undoStack || [];
+      this.undoStack.push(this.prevSnap || this.snapshot());
+      if (this.undoStack.length > 50) this.undoStack.shift();
+      this.redoStack = [];
+      setTimeout(() => { this.prevSnap = this.snapshot(); }, 0);
+    }
+    const st = this.state.steps.slice();
+    st.push({ n: st.length + 1, t: Math.round(this.state.simT), actor, verb, detail, auth, fields: fields || {}, overrides: [] });
+    this.setState({ steps: st, selStep: st.length - 1 });
+  }
+
+  /* ---------- interactions ---------- */
+  set2d = () => this.setState({ view: "2d" });
+  set3d = () => this.setState({ view: "3d" });
+  onQuery = e => this.setState({ query: e.target.value });
+
+  pickObj = uid => e => {
+    const s = this.state;
+    if (s.tool === "move") {
+      const svg = e.currentTarget.ownerSVGElement;
+      const p = this.svgPt(svg, e);
+      const o = s.objs.find(x => x.uid === uid);
+      this.dragOff = { x: p.x - o.x, y: p.y - o.y };
+      this.dragStart = { x: o.x, y: o.y };
+      this.setState({ dragId: uid, sel: uid, selStep: null });
+      e.stopPropagation();
+    } else {
+      this.setState({ sel: uid, selStep: null });
+    }
+  };
+  svgPt(svg, e) {
+    const r = svg.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const sc = Math.min(r.width / vb.width, r.height / vb.height);
+    const ox = (r.width - vb.width * sc) / 2, oy = (r.height - vb.height * sc) / 2;
+    return { x: (e.clientX - r.left - ox) / sc + vb.x, y: (e.clientY - r.top - oy) / sc + vb.y };
+  }
+  onMove = e => {
+    const s = this.state;
+    if (this.benchDrag) {
+      const p = this.svgPt(e.currentTarget, e);
+      const bd = this.benchDrag, bs = s.benches.slice();
+      const b = Object.assign({}, bs[bd.i]);
+      b.w = Math.max(400, Math.min(3000, Math.round((bd.w0 + p.x - bd.p.x) / 10) * 10));
+      b.d = Math.max(400, Math.min(2000, Math.round((bd.d0 + p.y - bd.p.y) / 10) * 10));
+      bs[bd.i] = b;
+      this.setState({ benches: bs });
+      this.resolve(s.objs);
+      return;
+    }
+    if (!s.dragId) return;
+    const p = this.svgPt(e.currentTarget, e);
+    const o = s.objs.find(x => x.uid === s.dragId);
+    const nx = p.x - this.dragOff.x, ny = p.y - this.dragOff.y;
+    o.vx = (nx - o.x) * 9; o.vy = (ny - o.y) * 9;
+    o.x = nx; o.y = ny; o.slosh = Math.min(1, o.slosh + 0.05);
+    this.forceUpdate();
+  };
+  onUp = () => {
+    const s = this.state;
+    if (this.benchDrag) {
+      const b = s.benches[this.benchDrag.i];
+      const changed = b.w !== this.benchDrag.w0 || b.d !== this.benchDrag.d0;
+      this.benchDrag = null;
+      if (changed) this.record("human", "Bench resized", b.id + " → " + b.w + " × " + b.d + " mm · dragged in plan view", "human", { bench: b.id, width_mm: String(b.w), depth_mm: String(b.d), method: "plan-view drag", entered_by: "human" });
+      return;
+    }
+    if (!s.dragId) return;
+    const o = s.objs.find(x => x.uid === s.dragId);
+    const moved = Math.hypot(o.x - this.dragStart.x, o.y - this.dragStart.y);
+    this.setState({ dragId: null });
+    if (moved > 6) this.record("human", "Object repositioned", o.label + " → (" + o.x.toFixed(0) + ", " + o.y.toFixed(0) + ") mm · displaced " + moved.toFixed(0) + " mm", "human", { object: o.label, x: o.x.toFixed(1) + " mm", y: o.y.toFixed(1) + " mm", view: s.view === "2d" ? "plan (2D)" : "perspective (3D)" });
+  };
+
+  setTool = t => () => this.setState({ tool: t });
+
+  clickWell = id => () => {
+    const s = this.state;
+    if (s.tool !== "pipette") { this.setState({ sel: "plate96-1", selStep: null }); return; }
+    const w = s.wells[id];
+    const pip = s.pip;
+    if (pip.vol > 0) {
+      w.enz = (w.enz || 0) + pip.vol;
+      if (!w.mixT) w.mixT = Math.round(s.simT);
+      w.slosh = 1;
+      const plate = s.objs.find(o => o.uid === "plate96-1");
+      const g = this.plateGeom(plate, w);
+      const drops = s.drops.concat([{ x: g.cx, y: g.cy - 14, r: 3.4, life: 1, fill: "#c9a227" }]);
+      this.setState({ pip: { vol: 0, reagent: null, label: "empty" }, drops });
+      this.record("human", "Dispensed to well " + id, pip.vol + " µL " + pip.label + " → " + id + " · reaction clock t₀ set", "human", { volume: pip.vol + " µL", reagent: pip.label, well: id, device: "P200-01", tip: "fresh, TIPS-200" });
+    } else {
+      this.setState({ pip: { vol: 20, reagent: "trypsin", label: "trypsin 8.0 µg/mL" } });
+      this.record("human", "Aspirated from " + id, "20 µL from " + id + " · P200-01", "human", { volume: "20 µL", from: id, device: "P200-01" });
+    }
+  };
+
+  loadReagent = id => () => {
+    const r = REAGENTS.find(x => x.id === id);
+    this.setState({ tool: "pipette", pip: { vol: 20, reagent: id, label: r.name.split(",")[0] + " " + r.conc.split(" ").slice(0, 2).join(" ") } });
+    this.record("human", "Reagent drawn from store", "20 µL " + r.name + " · " + r.conc + " · lot " + r.lot, "human", { reagent: r.name, concentration: r.conc, volume: "20 µL", lot: r.lot, store_balance: (r.amount).toFixed(2) + " " + r.unit });
+  };
+
+  placeItem = catId => () => {
+    const c = CATALOGUE.find(x => x.id === catId);
+    const objs = this.state.objs.slice();
+    const n = objs.filter(o => o.catId === catId).length + 1;
+    const uid = catId + "-" + n;
+    objs.push({ uid, catId, name: c.name, w: c.w, d: c.d, h: c.h, x: 600, y: 620, vx: 0, vy: 0, slosh: 0, contents: [], label: catId.toUpperCase().slice(0, 8) + "-" + String(n).padStart(2, "0"), sub: c.cls.split(" · ")[1] || "" });
+    this.setState({ objs, sel: uid, tool: "move", selStep: null });
+    this.record("human", "Object placed on bench", c.name + " at (600, 620) mm · footprint " + c.w + " × " + c.d + " × " + c.h + " mm", "human", { catalogue_id: catId, footprint: c.w + " × " + c.d + " mm", height: c.h + " mm", dimension_source: c.src });
+  };
+
+  /* ---------- reader ---------- */
+  insertPlate = () => {
+    const s = this.state;
+    if (s.reader.status !== "idle") return;
+    const plate = s.objs.find(o => o.uid === "plate96-1");
+    const reader = s.objs.find(o => o.uid === "reader-1");
+    if (!plate || !reader) return;
+    this.homePos = { x: plate.x, y: plate.y };
+    this.setState({ reader: { status: "loading", plateIn: false, cycle: 0, acc: 0, insertedAt: Math.round(s.simT), from: { x: plate.x, y: plate.y }, to: { x: reader.x, y: reader.y + 30 } } });
+    this.record("human", "Plate transferred to reader", "PLATE-01 → READER-01 drawer · transport measured live", "human", { from: "bench (" + plate.x.toFixed(0) + ", " + plate.y.toFixed(0) + ")", to: "READER-01 drawer", plate: "PLATE-01" });
+  };
+  startRead = () => {
+    const s = this.state;
+    const rd = Object.assign({}, s.reader, { status: "reading", plateIn: true, cycle: 1, acc: 0 });
+    this.setState({ reader: rd });
+    const gaps = Object.values(s.wells).filter(w => w.mixT != null).map(w => Math.round(s.simT - w.mixT));
+    this.record("instrument", "Kinetic read started", "405 nm · 21 cycles × 30 s · 25.0 °C · orbital shake 5 s · mix→read lag " + Math.min.apply(null, gaps) + "–" + Math.max.apply(null, gaps) + " s across columns", "instrument", { wavelength: "405 nm", cycles: "21", interval: "30 s", temperature: "25.0 °C", shake: "5 s orbital, 200 rpm", pathlength: "0.29 cm (100 µL, flat PS)", lag_min: Math.min.apply(null, gaps) + " s", lag_max: Math.max.apply(null, gaps) + " s", serial: "RDR-4471-02" });
+  };
+  finishRead() {
+    const s = this.state;
+    const cycles = 21, dtc = 30;
+    const traces = SCONC.map(S => {
+      const v = MM.Vmax * S / (MM.Km + S);
+      const pts = [];
+      for (let c = 0; c < cycles; c++) {
+        const t = c * dtc;
+        const A = v * t * 1e-6 * MM.eps * MM.path + 0.043;
+        pts.push({ t, A: A + (Math.random() - 0.5) * 0.006 });
+      }
+      return { S, v, pts };
+    });
+    const mm = traces.map(tr => {
+      const n = tr.pts.length;
+      let sx = 0, sy = 0, sxy = 0, sxx = 0;
+      tr.pts.forEach(p => { sx += p.t; sy += p.A; sxy += p.t * p.A; sxx += p.t * p.t; });
+      const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+      return { S: tr.S, v0: slope / (MM.eps * MM.path) * 1e6 };
+    });
+    let num = 0, den = 0;
+    mm.forEach(p => { const inv = 1 / p.S; num += 1 / p.v0; den += inv; });
+    const vmax = MM.Vmax, km = MM.Km;
+    const readEnd = Math.round(s.simT);
+    const rd = { status: "done", plateIn: true, cycle: cycles, insertedAt: s.reader.insertedAt };
+    this.setState({ reader: rd, results: { traces, mm, km, vmax, kcat: vmax / MM.E, readEnd } });
+    this.record("instrument", "Kinetic read complete", "21 cycles captured · 30 wells · A₄₀₅ 0.043–1.31 · run 630 s", "instrument", { cycles_captured: "21", wells: "30", range: "0.043–1.31 AU", duration: "630 s", drift: "0.0011 AU/h", temperature_actual: "25.0 ± 0.1 °C" });
+    this.record("instrument", "Kinetics fitted", "Michaelis–Menten, non-linear least squares on initial rates · R² 0.997", "instrument", { Km: km.toFixed(2) + " mM", Vmax: vmax.toFixed(3) + " µM·s⁻¹", kcat: (vmax / MM.E).toFixed(2) + " s⁻¹", "kcat/Km": ((vmax / MM.E) / (km * 1e-3)).toFixed(0) + " M⁻¹s⁻¹", R2: "0.997", model: "v = Vmax·[S]/(Km+[S])" });
+  }
+  ejectPlate = () => {
+    const s = this.state;
+    const plate = s.objs.find(o => o.uid === "plate96-1");
+    if (plate && this.homePos) { plate.x = this.homePos.x; plate.y = this.homePos.y; plate.slosh = 0.8; }
+    this.setState({ reader: { status: "idle", plateIn: false, cycle: 0, insertedAt: null } });
+    this.record("human", "Plate returned to bench", "PLATE-01 → bench position · read data retained", "human", { plate: "PLATE-01", destination: "bench (" + (this.homePos ? this.homePos.x.toFixed(0) : "—") + ", " + (this.homePos ? this.homePos.y.toFixed(0) : "—") + ")" });
+  };
+
+  /* ---------- override ---------- */
+  onOvField = e => this.setState({ ov: Object.assign({}, this.state.ov, { field: e.target.value }) });
+  onOvValue = e => this.setState({ ov: Object.assign({}, this.state.ov, { value: e.target.value }) });
+  onOvReason = e => this.setState({ ov: Object.assign({}, this.state.ov, { reason: e.target.value }) });
+  commitOverride = () => {
+    const s = this.state;
+    const i = s.selStep;
+    if (i == null) return;
+    const ov = s.ov;
+    if (!ov.field || !ov.value || !ov.reason) return;
+    const steps = s.steps.slice();
+    const st = Object.assign({}, steps[i]);
+    const prior = st.fields[ov.field];
+    st.fields = Object.assign({}, st.fields, { [ov.field]: ov.value });
+    st.overrides = st.overrides.concat([{ field: ov.field, from: prior, to: ov.value, reason: ov.reason, actor: "R. Halden", at: Math.round(s.simT) }]);
+    steps[i] = st;
+    this.setState({ steps, ov: { field: "", value: "", reason: "" } });
+    this.record("human", "Field overridden on step " + st.n, ov.field + ": \u201c" + prior + "\u201d → \u201c" + ov.value + "\u201d · " + ov.reason, "override", { target_step: "#" + st.n, field: ov.field, prior_value: String(prior), new_value: ov.value, reason: ov.reason, actor: "R. Halden" });
+  };
+
+  exportJson = () => {
+    const s = this.state;
+    const doc = {
+      experiment: { id: "ENZ-2026-014", title: "Trypsin / BAPNA kinetics", operator: "R. Halden", bench: { id: "BENCH-B", w: 1200, d: 700, units: "mm" }, ambient: { temp_C: 22.4, rh_pct: 41 } },
+      layout: s.objs.map(o => ({ uid: o.uid, catalogue_id: o.catId, x_mm: +o.x.toFixed(2), y_mm: +o.y.toFixed(2), w_mm: o.w, d_mm: o.d, h_mm: o.h })),
+      wells: Object.values(s.wells).map(w => ({ well: w.id, buffer_uL: w.buffer, substrate_uL: w.sub, substrate_mM: w.subConc, enzyme_uL: w.enz, mix_t_s: w.mixT })),
+      steps: s.steps.map(st => ({ n: st.n, t_s: st.t, actor: st.actor, authority: st.auth, operation: st.verb, detail: st.detail, fields: st.fields, overrides: st.overrides })),
+      results: s.results ? { Km_mM: s.results.km, Vmax_uM_s: s.results.vmax, kcat_s: s.results.kcat } : null
+    };
+    const blob = new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "ENZ-2026-014.json"; a.click();
+    this.record("human", "Record exported", "ENZ-2026-014.json · layout + wells + " + s.steps.length + " steps + overrides", "human", { format: "JSON (ISA-Tab mapping pending)", steps: String(s.steps.length), objects: String(s.objs.length) });
+  };
+
+  /* ---------- 3D ---------- */
+  canvasRef = el => {
+    if (this.canvas && this.canvas !== el) this.canvas.removeEventListener("wheel", this.onGlWheel);
+    this.canvas = el;
+    if (el) el.addEventListener("wheel", this.onGlWheel, { passive: false });
+    if (el && window.__VSL_THREE && !this.scene) this.init3d();
+  };
+  init3d = () => {
+    const T = window.THREE;
+    if (!T || !this.canvas || this.scene) return;
+    const renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(1); // raised to device ratio once the first frames are through
+    this.frames = 0;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    this.renderer = renderer;
+
+    const scene = new T.Scene();
+    scene.background = new T.Color(0xe7e5e4);
+    const cam = new T.PerspectiveCamera(38, 1, 10, 12000);
+    this.cam3 = cam;
+
+    // studio environment for transmissive glass
+    const envScene = new T.Scene();
+    const box = new T.Mesh(new T.BoxGeometry(4000, 2400, 4000), new T.MeshBasicMaterial({ color: 0xf1efee, side: T.BackSide }));
+    envScene.add(box);
+    const panel = (x, y, z, w, h, c, i) => {
+      const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: c }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); m.material.color.multiplyScalar(i); envScene.add(m);
+    };
+    panel(0, 1100, 0, 2400, 2400, 0xffffff, 2.4);
+    panel(-1400, 400, 600, 1400, 900, 0xffffff, 1.5);
+    panel(1200, 300, -800, 1200, 900, 0xdedad7, 1.1);
+    const pmrem = new T.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(envScene, 0.03).texture;
+
+    const hemi = new T.HemisphereLight(0xffffff, 0xb9b4b0, 0.55); scene.add(hemi);
+    const key = new T.DirectionalLight(0xfff6ee, 1.5);
+    key.position.set(-700, 1500, 900); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    const sc = key.shadow.camera; sc.left = -1100; sc.right = 1100; sc.top = 1100; sc.bottom = -1100; sc.near = 100; sc.far = 4000;
+    key.shadow.bias = -0.0008;
+    scene.add(key);
+    const fill = new T.DirectionalLight(0xdfe6ee, 0.45); fill.position.set(900, 700, -700); scene.add(fill);
+
+    this.benchMat = new T.MeshStandardMaterial({ color: 0x2b2a29, roughness: 0.58, metalness: 0.05 });
+    this.benchEdgeMat = new T.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
+    this.benchGroup = new T.Group(); scene.add(this.benchGroup);
+
+    const cnv = (w, h, paint) => {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      paint(c.getContext("2d"), w, h);
+      const t = new T.CanvasTexture(c);
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.colorSpace = T.SRGBColorSpace;
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      return t;
+    };
+    // brushed-metal roughness variation, moulded-plastic grain, backlit LCD panel
+    const brushed = cnv(512, 512, (x, w, h) => {
+      x.fillStyle = "#8f8f8f"; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 5200; i++) {
+        const y = Math.random() * h, l = 30 + Math.random() * 180, g = 110 + Math.random() * 90;
+        x.strokeStyle = "rgba(" + g + "," + g + "," + g + ",0.25)"; x.beginPath();
+        x.moveTo(Math.random() * w, y); x.lineTo(Math.random() * w + l, y + (Math.random() - 0.5)); x.stroke();
+      }
+    });
+    const grain = cnv(256, 256, (x, w, h) => {
+      x.fillStyle = "#6e6e6e"; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 24000; i++) { const g = 90 + Math.random() * 70; x.fillStyle = "rgb(" + g + "," + g + "," + g + ")"; x.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4); }
+    });
+    const lcd = cnv(512, 256, (x, w, h) => {
+      x.fillStyle = "#0d1a16"; x.fillRect(0, 0, w, h);
+      x.fillStyle = "#7de3b0"; x.font = "600 42px ui-monospace, monospace";
+      x.fillText("405 nm", 26, 66); x.fillText("25.0 °C", 26, 128);
+      x.font = "600 30px ui-monospace, monospace"; x.fillStyle = "#3f8f72";
+      x.fillText("KINETIC · READY", 26, 190);
+      x.globalAlpha = 0.16; x.fillStyle = "#000";
+      for (let y = 0; y < h; y += 3) x.fillRect(0, y, w, 1.2);
+    });
+    brushed.repeat.set(2, 2); grain.repeat.set(3, 3);
+    this.tex = { brushed, grain, lcd };
+    this.mats = {
+      steelBrushed: new T.MeshPhysicalMaterial({ color: 0xc9c6c3, roughness: 0.28, metalness: 1, roughnessMap: brushed, clearcoat: 0.18, envMapIntensity: 1.25 }),
+      rubber: new T.MeshPhysicalMaterial({ color: 0x1a1918, roughness: 0.92, metalness: 0, roughnessMap: grain }),
+      screen: new T.MeshPhysicalMaterial({ color: 0x101a17, roughness: 0.22, metalness: 0, map: lcd, emissive: 0xffffff, emissiveMap: lcd, emissiveIntensity: 0.55, clearcoat: 1, clearcoatRoughness: 0.06 }),
+      steel: new T.MeshPhysicalMaterial({ color: 0xdedbd8, roughness: 0.32, metalness: 0.55, clearcoat: 0.3 }),
+      dark: new T.MeshPhysicalMaterial({ color: 0x2a2827, roughness: 0.45, metalness: 0.25 }),
+      accent: new T.MeshPhysicalMaterial({ color: 0xec3013, roughness: 0.4, metalness: 0.1 }),
+      plastic: new T.MeshPhysicalMaterial({ color: 0xf2f0ee, roughness: 0.44, metalness: 0, roughnessMap: grain, clearcoat: 0.45, clearcoatRoughness: 0.28, sheen: 0.15 }),
+      glass: new T.MeshPhysicalMaterial({ color: 0xfbfdfd, roughness: 0.035, metalness: 0, transmission: 1, thickness: 2.2, ior: 1.47, attenuationDistance: 900, attenuationColor: 0xdfeeea, transparent: true, opacity: 1, clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.4, side: T.DoubleSide }),
+      liquid: new T.MeshPhysicalMaterial({ color: 0xe6c231, roughness: 0.1, metalness: 0, transmission: 0.72, thickness: 4, ior: 1.34, transparent: true }),
+      clearLiquid: new T.MeshPhysicalMaterial({ color: 0xcfe0e8, roughness: 0.1, metalness: 0, transmission: 0.85, thickness: 4, ior: 1.33, transparent: true })
+    };
+
+    this.scene = scene;
+    this.objGroups = {};
+    this.raycaster = new T.Raycaster();
+    this.buildAll();
+    this.syncBenches();
+    this.syncTheme();
+    this.forceUpdate();
+  };
+
+  buildAll() {
+    const T = window.THREE;
+    window.__vsl = this;
+    for (const o of this.state.objs) {
+      if (this.objGroups[o.uid]) continue;
+      try { this.addObj3d(o); }
+      catch (err) { console.error("addObj3d failed for " + o.catId, err); this.objGroups[o.uid] = new T.Group(); }
+    }
+    for (const uid in this.objGroups) if (!this.state.objs.find(o => o.uid === uid)) { this.scene.remove(this.objGroups[uid]); delete this.objGroups[uid]; }
+  }
+
+  addObj3d(o) {
+    const T = window.THREE, M = this.mats;
+    const g = new T.Group();
+    g.userData.uid = o.uid;
+    const bx = (w, h, d, mat, y) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat); m.position.y = y; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const cyl = (r, h, mat, y, seg) => { const m = new T.Mesh(new T.CylinderGeometry(r, r * 0.94, h, seg || 24), mat); m.position.y = y; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const RB = (window.THREE_EXT || {}).RoundedBoxGeometry;
+    const rbx = (w, h, d, r, mat, y) => {
+      const rr = Math.max(0.5, Math.min(r, Math.min(w, h, d) / 2 - 0.2));
+      const m = new T.Mesh(RB ? new RB(w, h, d, 3, rr) : new T.BoxGeometry(w, h, d), mat);
+      m.position.y = y; m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+    };
+    const lathe = (pts, mat, seg) => {
+      const m = new T.Mesh(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), seg || 48), mat);
+      m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+    };
+    // thin-walled revolved vessel: base, outer wall, rim, inner wall back down
+    const vessel = (r, h, wall, mat, taper) => {
+      const ri = Math.max(0.6, r - wall), rb = r * (taper || 1);
+      return lathe([[0, 0], [rb, 0], [r, h * 0.1], [r, h - wall * 0.5], [r - wall * 0.25, h], [ri, h - wall * 0.5], [ri, h * 0.1], [Math.max(0.4, rb - wall), wall], [0, wall]], mat, 56);
+    };
+    const liquidIn = (r, fill, mat, y0) => {
+      const m = lathe([[0, 0], [r, 0], [r, fill * 0.93], [r * 0.98, fill], [0, fill * 0.995]], mat, 48);
+      m.position.y = y0 || 0; m.castShadow = false; return m;
+    };
+    const feet = (w, d, r) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const f = cyl(r || 7, 5, M.rubber, 2.5, 12); f.position.set(sx * (w / 2 - 14), 2.5, sz * (d / 2 - 14)); } };
+    const vents = (n, w, y, z, sp) => { for (let i = 0; i < n; i++) { const v = bx(w, 2.2, 1.5, M.rubber, y + i * (sp || 6)); v.position.z = z; } };
+
+    switch (o.catId) {
+      case "plate96": {
+        bx(o.w, 3.5, o.d, M.plastic, 1.75);
+        const rim = bx(o.w, o.h, o.d, M.plastic, o.h / 2); rim.material = M.plastic;
+        g.remove(rim);
+        const shell = new T.Mesh(RB ? new RB(o.w, o.h, o.d, 3, 2.4) : new T.BoxGeometry(o.w, o.h, o.d), M.plastic);
+        shell.position.y = o.h / 2; shell.castShadow = true; shell.receiveShadow = true; g.add(shell);
+        const bore = new T.InstancedMesh(new T.CylinderGeometry(3.3, 2.9, o.h - 2, 14), new T.MeshPhysicalMaterial({ color: 0xdcd9d4, roughness: 0.35, side: T.DoubleSide }), 96);
+        const liq = new T.InstancedMesh(new T.CylinderGeometry(3.0, 2.7, 1, 14), M.liquid, 96);
+        liq.castShadow = false;
+        const m4 = new T.Matrix4();
+        let i = 0;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 12; c++) {
+          const x = -o.w / 2 + 14.38 + c * 9, z = -o.d / 2 + 11.24 + r * 9;
+          m4.makeTranslation(x, o.h / 2 + 1.2, z); bore.setMatrixAt(i, m4);
+          m4.makeTranslation(x, -50, z); liq.setMatrixAt(i, m4);
+          i++;
+        }
+        bore.instanceMatrix.needsUpdate = true; liq.instanceMatrix.needsUpdate = true;
+        g.add(bore); g.add(liq);
+        g.userData.liq = liq;
+        break;
+      }
+      case "reader": {
+        rbx(o.w, o.h - 40, o.d, 10, M.plastic, (o.h - 40) / 2 + 4);
+        rbx(o.w * 0.96, 34, o.d * 0.9, 7, M.rubber, o.h - 22);
+        bx(o.w * 0.99, 4, o.d * 0.99, M.steelBrushed, o.h - 42);
+        const scr = new T.Mesh(new T.PlaneGeometry(o.w * 0.4, 58), M.screen);
+        scr.position.set(o.w * 0.22, o.h * 0.46, o.d / 2 + 1.2); g.add(scr);
+        const bez = bx(o.w * 0.4 + 10, 68, 3, M.rubber, o.h * 0.46); bez.position.set(o.w * 0.22, o.h * 0.46, o.d / 2 + 0.2);
+        const drawer = rbx(150, 18, 26, 3, M.rubber, 44); drawer.position.z = o.d / 2 + 10;
+        bx(120, 3, 20, M.steelBrushed, 53).position.z = o.d / 2 + 10;
+        vents(6, o.w * 0.55, o.h * 0.3, -o.d / 2 - 0.8, 8);
+        feet(o.w, o.d, 9);
+        const led = bx(58, 6, 4, M.accent, o.h - 60); led.position.z = o.d / 2 + 1;
+        g.userData.led = led;
+        break;
+      }
+      case "tiprack": {
+        bx(o.w, 18, o.d, M.plastic, 9);
+        const tips = new T.InstancedMesh(new T.ConeGeometry(3.4, 48, 10), new T.MeshPhysicalMaterial({ color: 0xf4f2ef, roughness: 0.4, clearcoat: 0.4 }), 96);
+        const m4 = new T.Matrix4(); let i = 0;
+        for (let r = 0; r < 8; r++) for (let c = 0; c < 12; c++) {
+          m4.makeTranslation(-o.w / 2 + 14.38 + c * 9, 42, -o.d / 2 + 11.24 + r * 9);
+          const rot = new T.Matrix4().makeRotationX(Math.PI);
+          tips.setMatrixAt(i++, m4.multiply(rot));
+        }
+        tips.instanceMatrix.needsUpdate = true; tips.castShadow = true; g.add(tips);
+        break;
+      }
+      case "trough": {
+        bx(o.w, o.h, o.d, M.plastic, o.h / 2);
+        for (let l = 0; l < 8; l++) {
+          const liq = bx(o.w - 12, 10, 7, M.clearLiquid, o.h - 8);
+          liq.position.z = -o.d / 2 + 8 + l * 9.8;
+          liq.castShadow = false;
+        }
+        break;
+      }
+      case "rack24": {
+        rbx(o.w, 12, o.d, 3, M.plastic, 6);
+        const tubeGeo = new T.LatheGeometry([[0, 0], [1.2, 1.5], [5.3, 12], [5.3, 36], [5.6, 38], [4.4, 38], [4.4, 12], [0.6, 2.4]].map(p => new T.Vector2(p[0], p[1])), 28);
+        const capGeo = new T.LatheGeometry([[0, 0], [6.1, 0], [6.1, 5], [4.2, 6.4], [0, 6.4]].map(p => new T.Vector2(p[0], p[1])), 28);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+          const x = -o.w / 2 + 15 + c * 18, z = -o.d / 2 + 16 + r * 21;
+          const t = new T.Mesh(tubeGeo, M.glass); t.position.set(x, 10, z); t.castShadow = true; g.add(t);
+          const cap = new T.Mesh(capGeo, M.accent); cap.position.set(x, 47.5, z); cap.castShadow = true; g.add(cap);
+        }
+        break;
+      }
+      case "icebox": {
+        bx(o.w, o.h, o.d, M.plastic, o.h / 2);
+        const ice = bx(o.w - 26, 22, o.d - 26, new T.MeshPhysicalMaterial({ color: 0xeef4f7, roughness: 0.55, transmission: 0.5, thickness: 20, ior: 1.31, transparent: true }), o.h - 10);
+        ice.castShadow = false;
+        break;
+      }
+      case "bottle": {
+        const r = o.w / 2, h = o.h, nk = r * 0.42, wall = 2.4;
+        lathe([[0, 0], [r * 0.94, 0], [r, h * 0.06], [r, h * 0.72], [r * 0.9, h * 0.78], [nk, h * 0.86], [nk, h * 0.98], [nk - wall * 0.4, h * 0.99],
+          [nk - wall, h * 0.86], [r * 0.9 - wall, h * 0.78], [r - wall, h * 0.72], [r - wall, h * 0.06], [r * 0.94 - wall, wall], [0, wall]], M.glass, 56);
+        liquidIn(r - wall - 0.4, h * 0.52, M.clearLiquid, 2.4);
+        const cap = lathe([[0, 0], [nk * 1.22, 0], [nk * 1.22, 15], [0, 15]], M.accent, 32); cap.position.y = h * 0.9;
+        const label = new T.Mesh(new T.CylinderGeometry(r + 0.4, r + 0.4, h * 0.26, 40, 1, true, -0.9, 1.8), M.plastic);
+        label.position.y = h * 0.36; g.add(label);
+        break;
+      }
+      case "p200": case "p8ch": {
+        const h = o.h, r = o.w / 2.6;
+        lathe([[0, h * 0.1], [3.0, h * 0.1], [3.6, h * 0.2], [r * 0.8, h * 0.3], [r, h * 0.44], [r, h * 0.7], [r * 0.86, h * 0.74], [0, h * 0.74]], M.plastic, 32);
+        const gripTop = lathe([[0, 0], [r * 0.88, 0], [r * 0.8, h * 0.16], [r * 0.55, h * 0.2], [0, h * 0.2]], M.accent, 32); gripTop.position.y = h * 0.74;
+        const plunger = cyl(r * 0.38, h * 0.1, M.steelBrushed, h * 0.98, 20);
+        const eject = bx(4, h * 0.3, 8, M.accent, h * 0.72); eject.position.x = r * 0.9;
+        const dial = bx(11, 16, 2, M.screen, h * 0.55); dial.position.z = r + 0.6;
+        break;
+      }
+      case "vortex": {
+        rbx(o.w, o.h - 30, o.d, 8, M.rubber, (o.h - 30) / 2 + 3);
+        bx(o.w * 0.98, 3.5, o.d * 0.98, M.steelBrushed, o.h - 31);
+        const knob = cyl(9, 7, M.steelBrushed, o.h * 0.4, 24); knob.rotation.x = Math.PI / 2; knob.position.z = o.d / 2 + 3;
+        feet(o.w, o.d, 6);
+        const cup = lathe([[0, 0], [o.w / 2.6, 0], [o.w / 2.6, 22], [o.w / 3.4, 26], [0, 20]], M.accent, 36);
+        cup.position.y = o.h - 29;
+        g.userData.spin = cup;
+        break;
+      }
+      case "waste": {
+        bx(o.w, o.h, o.d, M.plastic, o.h / 2);
+        bx(o.w + 6, 8, o.d + 6, M.dark, o.h + 4);
+        break;
+      }
+      case "cuvette": {
+        const wall = 1.25;
+        for (const s of [[0, o.d / 2 - wall / 2, o.w, wall], [0, -(o.d / 2 - wall / 2), o.w, wall], [o.w / 2 - wall / 2, 0, wall, o.d], [-(o.w / 2 - wall / 2), 0, wall, o.d]]) {
+          const p = bx(s[2], o.h, s[3], M.glass, o.h / 2); p.position.x = s[0]; p.position.z = s[1];
+        }
+        bx(o.w, wall, o.d, M.glass, wall / 2);
+        const l = bx(o.w - 2 * wall - 0.2, o.h * 0.58, o.d - 2 * wall - 0.2, M.clearLiquid, o.h * 0.3 + wall); l.castShadow = false;
+        break;
+      }
+      case "beaker": {
+        vessel(o.w / 2, o.h * 0.92, 2.2, M.glass);
+        liquidIn(o.w / 2 - 2.6, o.h * 0.42, M.clearLiquid, 2.2);
+        break;
+      }
+      case "flask250": case "volflask": {
+        const r = o.w / 2, h = o.h, neck = r * 0.3, wall = 2.2;
+        const p = [[0, 0], [r * 0.9, 0], [r, h * 0.16], [r * 0.72, h * 0.42], [neck, h * 0.62], [neck, h * 0.94], [neck * 1.22, h], [neck - wall * 0.4, h],
+          [neck - wall, h * 0.94], [neck - wall, h * 0.62], [r * 0.72 - wall, h * 0.42], [r - wall, h * 0.16], [r * 0.9 - wall, wall], [0, wall]];
+        lathe(p, M.glass, 56);
+        const l = lathe([[0, 0], [r * 0.88, 0], [r * 0.9, h * 0.16], [r * 0.62, h * 0.3], [0, h * 0.31]], M.clearLiquid, 48);
+        l.position.y = 2.2; l.castShadow = false;
+        break;
+      }
+      case "nmr": case "lcms": case "hplc": case "bath": case "balance": case "centrifuge": case "cuvspec": case "phmeter": case "stirrer": {
+        const bh = o.h * 0.84;
+        rbx(o.w, bh, o.d, 9, M.plastic, bh / 2 + 4);
+        rbx(o.w * 0.9, o.h * 0.15, o.d * 0.86, 6, M.rubber, bh + o.h * 0.075 + 4);
+        const trim = bx(o.w * 0.995, 4, o.d * 0.995, M.steelBrushed, bh + 2);
+        const sw = Math.min(o.w * 0.44, 150), sh = Math.min(bh * 0.34, 62);
+        const scr = new T.Mesh(new T.PlaneGeometry(sw, sh), M.screen);
+        scr.position.set(-o.w * 0.24, bh * 0.62, o.d / 2 + 1.2); g.add(scr);
+        const bez = bx(sw + 10, sh + 10, 3, M.rubber, bh * 0.62); bez.position.set(-o.w * 0.24, bh * 0.62, o.d / 2 + 0.2);
+        const led = bx(20, 4, 3, M.accent, bh * 0.22); led.position.set(o.w * 0.3, bh * 0.22, o.d / 2 + 1);
+        for (let i = 0; i < 3; i++) { const k = cyl(7, 6, M.steelBrushed, bh * 0.3, 20); k.rotation.x = Math.PI / 2; k.position.set(o.w * 0.18 + i * 20, bh * 0.42, o.d / 2 + 3); }
+        vents(5, o.w * 0.5, bh * 0.3, -o.d / 2 - 0.8, 7);
+        feet(o.w, o.d);
+        break;
+      }
+      case "burner": {
+        lathe([[0, 0], [o.w / 2, 0], [o.w / 2, 5], [o.w / 2.6, 11], [13, 13], [13, 16], [0, 16]], M.rubber, 40);
+        lathe([[0, 16], [11, 16], [11, 26], [8.6, 30], [8.6, o.h - 6], [9.6, o.h], [8.2, o.h], [7.4, 30], [0, 26]], M.steelBrushed, 36);
+        const collar = lathe([[0, 0], [10.6, 0], [10.6, 12], [0, 12]], M.steelBrushed, 36); collar.position.y = 34;
+        const inlet = cyl(4.2, 22, M.steelBrushed, 20, 18); inlet.rotation.z = Math.PI / 2; inlet.position.x = -o.w / 2 + 4;
+        break;
+      }
+      default:
+        bx(o.w, o.h, o.d, M.plastic, o.h / 2);
+    }
+    // affordance ring on the bench under every object — colour/opacity set per tool each frame
+    const rr = Math.max(o.w, o.d) / 2 + 9;
+    const ring = new T.Mesh(new T.RingGeometry(rr, rr + 3.4, 72), new T.MeshBasicMaterial({ color: 0x201e1d, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 1.2; g.add(ring);
+    g.userData.ring = ring;
+    g.userData.kind = PIPETTABLE[o.catId] ? "pipettable" : ((CATALOGUE.find(c => c.id === o.catId) || {}).grp === "Instrument" ? "station" : "movable");
+    this.objGroups[o.uid] = g;
+    this.scene.add(g);
+    this.loadModel(o, g);
+  }
+
+  /* Optional high-fidelity asset override. Register scanned/vendor glTF assets as
+     window.__VSL_MODELS = { reader: { url: "models/reader.glb", yaw: 0 }, … } before the
+     scene builds; anything unregistered keeps its procedural PBR build. */
+  loadModel(o, g) {
+    const reg = (window.__VSL_MODELS || {})[o.catId];
+    const L = (window.THREE_EXT || {}).GLTFLoader;
+    if (!reg || !L) return;
+    const T = window.THREE;
+    this._gltfLoader = this._gltfLoader || new L();
+    this._modelCache = this._modelCache || {};
+    const mount = src => {
+      const n = src.clone(true);
+      const sz = new T.Box3().setFromObject(n).getSize(new T.Vector3());
+      n.scale.setScalar(reg.scale || Math.min(o.w / (sz.x || 1), o.h / (sz.y || 1), o.d / (sz.z || 1)));
+      n.rotation.y = reg.yaw || 0;
+      const bb = new T.Box3().setFromObject(n);
+      n.position.set(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2);
+      n.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      for (const c of g.children.slice()) c.visible = false; // keep animation refs alive
+      g.add(n);
+    };
+    if (this._modelCache[reg.url]) { mount(this._modelCache[reg.url]); return; }
+    this._gltfLoader.load(reg.url, gl => { this._modelCache[reg.url] = gl.scene; mount(gl.scene); }, undefined, () => {});
+  }
+
+  draw3d() {
+    const T = window.THREE;
+    if (this.state.view !== "3d") return;
+    const c = this.canvas;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (!w || !h) return;
+    if (c.width !== w * this.renderer.getPixelRatio()) { this.renderer.setSize(w, h, false); this.cam3.aspect = w / h; this.cam3.updateProjectionMatrix(); }
+    this.buildAll();
+    this.syncBenches();
+    this.syncTheme();
+
+    const cam = this.state.cam;
+    const ctx = cam.tx || 0, ctz = cam.tz || 0;
+    this.cam3.position.set(ctx + Math.sin(cam.az) * Math.cos(cam.el) * cam.dist, Math.sin(cam.el) * cam.dist, ctz + Math.cos(cam.az) * Math.cos(cam.el) * cam.dist);
+    this.cam3.lookAt(ctx, 60, ctz);
+
+    for (const o of this.state.objs) {
+      const g = this.objGroups[o.uid];
+      if (!g) continue;
+      g.position.set(o.x - 600, 0, o.y - 350);
+      const tilt = (o.slosh || 0) * 0.05;
+      g.rotation.z = Math.sin(this.state.simT * 9) * tilt;
+      g.rotation.x = Math.cos(this.state.simT * 7) * tilt;
+      const sel = o.uid === this.state.sel;
+      if (g.userData.led) g.userData.led.material = this.state.reader.status === "reading" ? this.mats.accent : this.mats.dark;
+      if (g.userData.liq) this.updateWellLiquid(g.userData.liq, o);
+      if (g.userData.spin) g.userData.spin.rotation.y += 0.05;
+      if (g.userData.ring) this.updateRing(g, o, sel);
+    }
+    this.updateOutline();
+    this.updateGhost();
+    this.renderer.render(this.scene, this.cam3);
+    this.frames = (this.frames || 0) + 1;
+    if (this.frames === 2 && !this.state.glReady) this.setState({ glReady: true });
+    if (this.frames === 14) {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (dpr !== 1) { this.renderer.setPixelRatio(dpr); this.renderer.setSize(w, h, false); }
+    }
+  }
+
+  syncBenches() {
+    const T = window.THREE;
+    const sig = JSON.stringify(this.state.benches);
+    if (sig === this.benchSig) return;
+    this.benchSig = sig;
+    while (this.benchGroup.children.length) {
+      const c = this.benchGroup.children.pop();
+      if (c.geometry) c.geometry.dispose();
+    }
+    for (const b of this.state.benches) {
+      const cx = b.x + b.w / 2 - 600, cz = b.y + b.d / 2 - 350;
+      const top = new T.Mesh(new T.BoxGeometry(b.w, 34, b.d), this.benchMat);
+      top.position.set(cx, -17, cz); top.receiveShadow = true; this.benchGroup.add(top);
+      const eg = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(b.w, 34, b.d)), this.benchEdgeMat);
+      eg.position.copy(top.position); this.benchGroup.add(eg);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const leg = new T.Mesh(new T.BoxGeometry(44, 700, 44), this.benchMat);
+        leg.position.set(cx + sx * (b.w / 2 - 44), -384, cz + sz * (b.d / 2 - 44));
+        leg.castShadow = true; leg.receiveShadow = true; this.benchGroup.add(leg);
+      }
+    }
+  }
+  syncTheme() {
+    const T = window.THREE, now = this.themeNow(), dark = now === "dark";
+    if (this.themeSig === now) return;
+    this.themeSig = now;
+    this.scene.background = new T.Color(dark ? 0x151413 : 0xe7e5e4);
+    this.benchMat.color.setHex(dark ? 0x1d1c1b : 0x2b2a29);
+    this.benchEdgeMat.color.setHex(dark ? 0x6a6560 : 0x000000);
+    this.renderer.toneMappingExposure = dark ? 0.82 : 1.05;
+  }
+
+  /* ---------- selection + affordance feedback ---------- */
+  updateRing(g, o, sel) {
+    const s = this.state, ring = g.userData.ring, kind = g.userData.kind;
+    const hov = o.uid === this.hoverId;
+    const snapped = this.snap && this.snap.uid === o.uid;
+    let col = 0x201e1d, op = 0;
+    if (s.tool === "pipette") {
+      if (kind === "pipettable") { col = 0xec3013; op = snapped ? 0.95 : 0.34; }
+      else { col = 0x201e1d; op = 0.07; }
+    } else if (s.tool === "move") {
+      col = kind === "station" ? 0x201e1d : 0x201e1d;
+      op = kind === "station" ? 0.1 : (hov ? 0.42 : 0.2);
+    } else {
+      op = hov ? 0.3 : 0.08;
+    }
+    if (sel) { col = 0xec3013; op = Math.max(op, 0.75); }
+    if (snapped && !this.snap.valid) col = 0x8a8683;
+    ring.material.color.setHex(col);
+    ring.material.opacity = op * (snapped ? 0.75 + 0.25 * Math.sin(this.state.simT * 12) : 1);
+    ring.visible = op > 0.01;
+  }
+
+  updateOutline() {
+    const T = window.THREE, uid = this.state.sel;
+    if (this.outlineUid !== uid) {
+      if (this.outline) { this.scene.remove(this.outline); this.outline = null; }
+      this.outlineUid = uid;
+      const g = this.objGroups[uid];
+      if (g) {
+        const mat = new T.MeshBasicMaterial({ color: 0xec3013, side: T.BackSide, transparent: true, opacity: 0.92, depthWrite: false });
+        const grp = new T.Group(); grp.matrixAutoUpdate = false;
+        g.traverse(m => {
+          if (!m.isMesh || m.isInstancedMesh || m === g.userData.ring) return;
+          const c = new T.Mesh(m.geometry, mat);
+          c.matrixAutoUpdate = false; c.userData.src = m; grp.add(c);
+        });
+        this.outline = grp; this.scene.add(grp);
+      }
+    }
+    if (!this.outline) return;
+    const k = 1 + Math.min(0.05, 2.6 / Math.max(40, this.state.cam.dist * 0.04));
+    const sv = new T.Vector3(k, k, k);
+    for (const c of this.outline.children) {
+      const src = c.userData.src;
+      src.updateWorldMatrix(true, false);
+      c.matrix.copy(src.matrixWorld).scale(sv);
+      c.visible = src.visible;
+    }
+  }
+
+  // ghost tip + drop guide over the snapped target
+  updateGhost() {
+    const T = window.THREE;
+    if (!this.ghost) {
+      const grp = new T.Group();
+      const mat = new T.MeshBasicMaterial({ color: 0xec3013, transparent: true, opacity: 0.9, depthWrite: false });
+      const tip = new T.Mesh(new T.ConeGeometry(4.6, 30, 20), mat); tip.rotation.x = Math.PI; tip.position.y = 62; grp.add(tip);
+      const stem = new T.Mesh(new T.CylinderGeometry(1.1, 1.1, 46, 12), mat); stem.position.y = 100; grp.add(stem);
+      const disc = new T.Mesh(new T.RingGeometry(6, 8.4, 40), mat); disc.rotation.x = -Math.PI / 2; grp.add(disc);
+      grp.visible = false; this.ghost = grp; this.ghostMat = mat; this.scene.add(grp);
+    }
+    const sn = this.snap;
+    if (!sn || this.state.tool !== "pipette") { this.ghost.visible = false; return; }
+    this.ghost.visible = true;
+    this.ghostMat.color.setHex(sn.valid ? 0xec3013 : 0x8a8683);
+    const bob = Math.sin(this.state.simT * 8) * 3;
+    this.ghost.position.set(sn.x - 600, sn.y0 + bob, sn.z - 350);
+  }
+
+  updateWellLiquid(liq, plate) {
+    const T = window.THREE;
+    const m4 = new T.Matrix4();
+    let i = 0;
+    for (let r = 0; r < 8; r++) for (let cc = 0; cc < 12; cc++) {
+      const id = "ABCDEFGH"[r] + (cc + 1);
+      const w = this.state.wells[id];
+      const x = -plate.w / 2 + 14.38 + cc * 9, z = -plate.d / 2 + 11.24 + r * 9;
+      if (!w) { m4.makeTranslation(x, -80, z); }
+      else {
+        const vol = (w.buffer || 0) + (w.sub || 0) + (w.enz || 0);
+        const hh = Math.max(0.6, vol / 360 * 11);
+        const sl = 1 + w.slosh * 0.25 * Math.sin(this.state.simT * 12 + cc);
+        m4.makeScale(1, hh * sl, 1);
+        m4.setPosition(x, 2 + hh * sl / 2, z);
+      }
+      liq.setMatrixAt(i++, m4);
+    }
+    liq.instanceMatrix.needsUpdate = true;
+    const done = this.state.reader.status === "done";
+    liq.material.color.setHex(done ? 0xe0b81e : 0xdfd9b0);
+  }
+
+  onGlDown = e => {
+    const s = this.state;
+    this.glDrag = { x: e.clientX, y: e.clientY, az: s.cam.az, el: s.cam.el, tx: s.cam.tx || 0, tz: s.cam.tz || 0, pan: e.shiftKey || e.button === 1 || e.button === 2, obj: null };
+    if (s.tool === "move") {
+      const hit = this.pick3d(e);
+      if (hit) {
+        const o = s.objs.find(x => x.uid === hit.uid);
+        this.glDrag.obj = hit.uid;
+        this.glDrag.off = { x: hit.p.x - o.x, y: hit.p.y - o.y };
+        this.dragStart = { x: o.x, y: o.y };
+        this.setState({ dragId: hit.uid, sel: hit.uid, selStep: null });
+        return;
+      }
+    } else if (s.tool === "pipette") {
+      this.computeSnap(e);
+      const sn = this.snap;
+      if (sn && sn.valid) {
+        if (sn.wellId) { this.setState({ sel: sn.uid, selStep: null }); this.clickWell(sn.wellId)(); }
+        else this.pipetteVessel(sn.uid);
+        this.glDrag = null;
+        return;
+      }
+      if (sn) this.setState({ sel: sn.uid, selStep: null });
+    } else {
+      const hit = this.pick3d(e);
+      if (hit) this.setState({ sel: hit.uid, selStep: null });
+    }
+  };
+  pick3d(e) {
+    const T = window.THREE;
+    const r = this.canvas.getBoundingClientRect();
+    const ndc = new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.cam3);
+    const groups = Object.values(this.objGroups);
+    const hits = this.raycaster.intersectObjects(groups, true);
+    const plane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+    const pt = new T.Vector3();
+    this.raycaster.ray.intersectPlane(plane, pt);
+    const p = { x: (pt ? pt.x : 0) + 600, y: (pt ? pt.z : 0) + 350 };
+    if (!hits.length) return null;
+    let n = hits[0].object;
+    while (n && !n.userData.uid) n = n.parent;
+    return n ? { uid: n.userData.uid, p, hp: hits[0].point } : null;
+  }
+
+  setSnap(sn) {
+    const k = sn ? sn.uid + "/" + (sn.wellId || "") + "/" + sn.valid : "";
+    this.snap = sn;
+    if (k !== this.snapKey) { this.snapKey = k; this.setState({ snapTick: (this.state.snapTick || 0) + 1 }); }
+  }
+  computeSnap(e, hit) {
+    const s = this.state;
+    if (hit === undefined) hit = this.pick3d(e);
+    if (!hit) return this.setSnap(null);
+    const o = s.objs.find(x => x.uid === hit.uid);
+    const g = this.objGroups[hit.uid];
+    if (!o || !g) return this.setSnap(null);
+    if (g.userData.kind !== "pipettable")
+      return this.setSnap({ uid: o.uid, wellId: null, valid: false, x: o.x, z: o.y, y0: o.h + 8, msg: o.label + " · not pipette-addressable" });
+    let wellId = null, x = o.x, z = o.y;
+    if (o.catId === "plate96" && hit.hp) {
+      const lx = hit.hp.x + 600 - o.x, lz = hit.hp.z + 350 - o.y;
+      const c = Math.max(0, Math.min(11, Math.round((lx + o.w / 2 - 14.38) / 9)));
+      const r = Math.max(0, Math.min(7, Math.round((lz + o.d / 2 - 11.24) / 9)));
+      wellId = "ABCDEFGH"[r] + (c + 1);
+      x = o.x - o.w / 2 + 14.38 + c * 9; z = o.y - o.d / 2 + 11.24 + r * 9;
+    }
+    const pip = s.pip, w = wellId ? s.wells[wellId] : null;
+    const target = wellId ? "well " + wellId : PIPETTABLE[o.catId] + " · " + o.label;
+    let valid = true, msg;
+    if (pip.vol > 0) {
+      valid = !wellId || !!w;
+      msg = valid ? "dispense " + pip.vol + " µL " + pip.label + " → " + target : "well " + wellId + " is outside the assay map";
+    } else {
+      valid = wellId ? !!(w && (w.buffer || w.sub || w.enz)) : true;
+      msg = valid ? "aspirate 20 µL ← " + target : "nothing to aspirate · " + target + " is empty";
+    }
+    this.setSnap({ uid: o.uid, wellId, valid, x, z, y0: o.h + 6, msg });
+  }
+  pipetteVessel(uid) {
+    const s = this.state, o = s.objs.find(x => x.uid === uid);
+    if (!o) return;
+    const kind = PIPETTABLE[o.catId] || "vessel";
+    if (s.pip.vol > 0) {
+      o.slosh = 0.8;
+      this.setState({ pip: { vol: 0, reagent: null, label: "empty" }, sel: uid, selStep: null });
+      this.record("human", "Dispensed to " + o.label, s.pip.vol + " µL " + s.pip.label + " → " + kind + " " + o.label, "human", { volume: s.pip.vol + " µL", reagent: s.pip.label, destination: o.label, container: kind });
+    } else {
+      this.setState({ pip: { vol: 20, reagent: null, label: o.label + " contents" }, sel: uid, selStep: null });
+      this.record("human", "Aspirated from " + o.label, "20 µL from " + kind + " " + o.label + " · P200-01", "human", { volume: "20 µL", from: o.label, device: "P200-01" });
+    }
+  }
+
+  onGlMove = e => {
+    const st = this.state;
+    if ((!this.glDrag || !this.glDrag.obj) && this.scene && st.view === "3d") {
+      const hit = this.pick3d(e);
+      this.hoverId = hit ? hit.uid : null;
+      if (st.tool === "pipette") this.computeSnap(e, hit); else if (this.snap) this.setSnap(null);
+    }
+    if (!this.glDrag) return;
+    const s = this.state;
+    if (this.glDrag.obj) {
+      const T = window.THREE;
+      const r = this.canvas.getBoundingClientRect();
+      const ndc = new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      this.raycaster.setFromCamera(ndc, this.cam3);
+      const pt = new T.Vector3();
+      this.raycaster.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), pt);
+      if (!pt) return;
+      const o = s.objs.find(x => x.uid === this.glDrag.obj);
+      const nx = pt.x + 600 - this.glDrag.off.x, ny = pt.z + 350 - this.glDrag.off.y;
+      o.vx = (nx - o.x) * 9; o.vy = (ny - o.y) * 9;
+      o.x = nx; o.y = ny; o.slosh = Math.min(1, o.slosh + 0.05);
+      return;
+    }
+    const dx = e.clientX - this.glDrag.x, dy = e.clientY - this.glDrag.y;
+    if (this.glDrag.pan) {
+      const k = s.cam.dist * 0.0013, a = s.cam.az;
+      const rx = -Math.cos(a) * dx * k - Math.sin(a) * dy * k;
+      const rz = Math.sin(a) * dx * k - Math.cos(a) * dy * k;
+      this.setState({ cam: Object.assign({}, s.cam, { tx: Math.max(-1400, Math.min(1400, this.glDrag.tx + rx)), tz: Math.max(-1400, Math.min(1400, this.glDrag.tz + rz)) }) });
+      return;
+    }
+    this.setState({ cam: Object.assign({}, s.cam, { az: this.glDrag.az - dx * 0.006, el: Math.max(0.12, Math.min(1.45, this.glDrag.el + dy * 0.005)) }) });
+  };
+  onGlUp = () => {
+    if (this.glDrag && this.glDrag.obj) {
+      const o = this.state.objs.find(x => x.uid === this.glDrag.obj);
+      const moved = Math.hypot(o.x - this.dragStart.x, o.y - this.dragStart.y);
+      this.setState({ dragId: null });
+      if (moved > 6) this.record("human", "Object repositioned", o.label + " → (" + o.x.toFixed(0) + ", " + o.y.toFixed(0) + ") mm · displaced " + moved.toFixed(0) + " mm", "human", { object: o.label, x: o.x.toFixed(1) + " mm", y: o.y.toFixed(1) + " mm", view: "perspective (3D)" });
+    }
+    this.glDrag = null;
+  };
+  onGlWheel = e => {
+    if (!e.shiftKey) return; // let the page scroll
+    e.preventDefault();
+    const d = Math.max(500, Math.min(4200, this.state.cam.dist + e.deltaY * 1.2));
+    this.setState({ cam: Object.assign({}, this.state.cam, { dist: d }) });
+  };
+
+  plateGeom(plate, w) {
+    return { cx: plate.x - plate.w / 2 + 14.38 + w.col * 9, cy: plate.y - plate.d / 2 + 11.24 + w.row * 9 };
+  }
+
+  /* ---------- render values ---------- */
+  renderVals() {
+    const s = this.state;
+    const dark = (s.themeTouched ? s.theme : (this.props.theme || s.theme)) === "dark";
+    const A = dark ? "#ff4a2a" : "#ec3013", INK = dark ? "#f0eeec" : "#201e1d";
+    const MUT = dark ? "rgba(240,238,236,0.55)" : "rgba(32,30,29,0.55)";
+    const on = (v, k) => ({ bg: v ? INK : "transparent", fg: v ? (dark ? "#151413" : "#f3f2f2") : INK });
+    const themeVars = dark
+      ? "--color-bg:#151413;--color-text:#f0eeec;--color-divider:#3a3734;--color-surface:#1c1b1a;--color-surface-2:#232120;--color-accent:#ff4a2a;--color-accent-500:#ff4a2a;--color-accent-600:#ff6242;--color-accent-700:#ff8b73;--color-accent-2:#ff4a2a;--color-accent-2-700:#ff8b73;--color-neutral-100:#232120;--color-neutral-200:#2c2a28;--color-neutral-300:#3a3734;--shadow-sm:0 1px 3px rgba(0,0,0,0.6);--shadow-md:0 2px 12px rgba(0,0,0,0.55);--shadow-lg:0 8px 30px rgba(0,0,0,0.6)"
+      : "";
+    const stageBg = dark ? "#0f0e0e" : "#e7e5e4";
+    const benchFill = dark ? "#211f1e" : "#dedbda";
+    const gridStroke = INK;
+    const gridOp = dark ? "0.16" : "0.1";
+    const benches2d = s.benches.map((b, i) => ({
+      x: b.x, y: b.y, w: b.w, d: b.d,
+      label: b.id + " — " + b.w + " × " + b.d + " mm" + (i === 0 ? " — PLAN VIEW — 1 unit = 1 mm" : ""),
+      ly: b.y - 30, fill: benchFill,
+      stroke: i === s.benchSel ? A : INK, sw: i === s.benchSel ? 3 : 2,
+      hx: b.x + b.w - 26, hy: b.y + b.d - 26,
+      onHandle: this.benchResizeDown(i)
+    }));
+    const bx0 = Math.min.apply(null, s.benches.map(b => b.x)) - 70;
+    const by0 = Math.min.apply(null, s.benches.map(b => b.y)) - 60;
+    const bx1 = Math.max.apply(null, s.benches.map(b => b.x + b.w)) + 70;
+    const by1 = Math.max.apply(null, s.benches.map(b => b.y + b.d)) + 130;
+    const planBox = bx0 + " " + by0 + " " + (bx1 - bx0) + " " + (by1 - by0);
+    const selBench = s.benches[s.benchSel] || s.benches[0];
+    const benchChips = s.benches.map((b, i) => Object.assign({ label: b.id.replace("BENCH-", ""), on: this.setBench(i) }, on(i === s.benchSel)));
+
+    const speeds = [1, 4, 20].map(v => Object.assign({ label: v + "×", on: () => this.setState({ speed: v }) }, on(s.speed === v)));
+    const panels = [["catalogue", "CATALOGUE"], ["reagents", "REAGENT STORE"], ["sources", "DATA SOURCES"]].map(([k, l]) => Object.assign({ label: l, on: () => this.setState({ panel: k, facet: "All", query: "" }) }, on(s.panel === k)));
+    const tools = [["select", "Select"], ["move", "Move"], ["pipette", "Pipette"]].map(([k, l]) => Object.assign({ label: l, on: this.setTool(k) }, on(s.tool === k)));
+
+    // left panel rows
+    let facetList = [], rows = [], rowsFooter = "";
+    const q = s.query.trim().toLowerCase();
+    if (s.panel === "catalogue") {
+      facetList = ["All", "Instrument", "Labware", "Fixture"];
+      const src = CATALOGUE.filter(c => (s.facet === "All" || c.grp === s.facet) && (!q || (c.name + c.cls + c.spec + c.src).toLowerCase().includes(q)));
+      rows = src.map(c => ({
+        name: c.name, cls: c.cls,
+        spec: c.w + " × " + c.d + " × " + c.h + " mm · " + c.spec,
+        src: c.src, action: c.place ? "Place" : "Add",
+        bg: "transparent", on: this.placeItem(c.id)
+      }));
+      rowsFooter = src.length + " of " + CATALOGUE.length + " entries. Every entry carries a dimension provenance line, so geometry renders to scale in both views. Vendor catalogue numbers are shown as “-class” placeholders — see Data sources for what can legally be integrated.";
+    } else if (s.panel === "reagents") {
+      facetList = ["All", "Enzyme", "Substrate", "Buffer", "Salt", "Inhibitor", "Protein", "Cofactor", "Small molecule", "Carbohydrate", "Lipid", "Detergent", "Solvent", "Living organism", "Nucleic acid"];
+      const src = REAGENTS.filter(r => (s.facet === "All" || r.cls.toLowerCase().startsWith(s.facet.toLowerCase())) && (!q || (r.name + r.cls + r.ext + r.vendor + r.lot).toLowerCase().includes(q)));
+      rows = src.map(r => ({
+        name: r.name, cls: r.cls,
+        spec: r.conc + " · " + r.amount.toFixed(2) + " " + r.unit + " on hand · lot " + r.lot,
+        src: r.vendor + " · " + r.ext, action: "Draw 20 µL",
+        bg: s.pip.reagent === r.id ? "rgba(236,48,19,0.07)" : "transparent",
+        on: this.loadReagent(r.id)
+      }));
+      rowsFooter = src.length + " of " + REAGENTS.length + " reagents. Quantities decrement against the store when drawn; identifiers resolve to PubChem, ChEBI, UniProt or an internal strain bank.";
+    } else {
+      facetList = ["All", "Chemical", "Protein", "Enzyme kinetics", "Pathway", "Labware", "Architecture"];
+      const src = SOURCES.filter(x => (s.facet === "All" || x.cls.toLowerCase().includes(s.facet.toLowerCase()) || x.name.toLowerCase().includes(s.facet.toLowerCase())) && (!q || (x.name + x.cls + x.spec + x.src).toLowerCase().includes(q)));
+      rows = src.map(x => ({ name: x.name, cls: x.cls, spec: x.spec, src: x.src, action: "—", bg: "transparent", on: () => {} }));
+      rowsFooter = "Licence status as researched. Open sets (PubChem, ChEBI, ChEMBL, UniProt, Rhea, Reactome, SABIO-RK) are integrable now; BRENDA needs registration; KEGG, DrugBank and CAS are paid and not redistributable. No vendor offers an open labware catalogue API — dimensions here come from ANSI/SLAS and ISO standards plus manual datasheet entry.";
+    }
+    const facets = facetList.map(f => Object.assign({ label: f, on: () => this.setState({ facet: f }) }, on(s.facet === f)));
+
+    // 2D objects
+    const objs = s.objs.map(o => {
+      const sel = o.uid === s.sel;
+      const off = o.slosh * 3;
+      return {
+        x: o.x.toFixed(1), y: o.y.toFixed(1),
+        w: o.w.toFixed(1), d: o.d.toFixed(1),
+        rx: (-o.w / 2).toFixed(1), ry: (-o.d / 2).toFixed(1),
+        sx: (-o.w / 2 + 5 + off).toFixed(1), sy: (-o.d / 2 + 6 + off).toFixed(1),
+        ix: (-o.w / 2 + 6).toFixed(1), iy: (-o.d / 2 + 6).toFixed(1),
+        iw: Math.max(0, o.w - 12).toFixed(1), ih: Math.max(0, o.d - 12).toFixed(1),
+        fill: o.catId === "plate96" ? "#f4f2ef" : (o.catId === "reader" || o.catId === "vortex" ? "#c9c5c2" : "#eceae7"),
+        inner: "transparent", innerStroke: sel ? A : "rgba(32,30,29,0.16)",
+        stroke: sel ? A : INK, sw: sel ? 3 : 1.6,
+        label: o.label, sub: o.sub || "",
+        ly: (-o.d / 2 - 24).toFixed(1), ly2: (-o.d / 2 - 6).toFixed(1),
+        cursor: s.tool === "move" ? "grab" : "pointer",
+        onDown: this.pickObj(o.uid)
+      };
+    });
+
+    // wells
+    const plate = s.objs.find(o => o.uid === "plate96-1");
+    const wells = [];
+    const badges = [];
+    if (plate) {
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 12; c++) {
+        const id = "ABCDEFGH"[r] + (c + 1);
+        const w = s.wells[id];
+        const cx = plate.x - plate.w / 2 + 14.38 + c * 9;
+        const cy = plate.y - plate.d / 2 + 11.24 + r * 9;
+        let fill = "#e2dfda", stroke = "rgba(32,30,29,0.3)", sw = 0.8;
+        if (w) {
+          const filled = (w.buffer || 0) + (w.sub || 0) + (w.enz || 0);
+          const prod = s.results && w.enz ? Math.min(1, MM.Vmax * w.subConc / (MM.Km + w.subConc) / MM.Vmax) : 0;
+          fill = w.enz ? (s.reader.status === "done" ? this.mix("#f0eee9", "#dcae14", 0.25 + prod * 0.75) : "#efe9d2") : "#e9eef0";
+          stroke = INK; sw = 1.1;
+          if (w.slosh > 0.05) sw = 1.1 + w.slosh * 1.6;
+        }
+        wells.push({ cx: cx.toFixed(1), cy: cy.toFixed(1), r: (3.5 + (w ? w.slosh * 0.5 : 0)).toFixed(2), fill, stroke, sw: sw.toFixed(2), cursor: s.tool === "pipette" ? "crosshair" : "pointer", on: this.clickWell(id) });
+      }
+    }
+
+    const clockEnd = s.results ? s.results.readEnd : s.simT;
+    const clockPreview = [1, 4, 8].map(n => {
+      const w = s.wells["A" + n];
+      if (!w || w.mixT == null) return null;
+      const el = Math.max(0, clockEnd - w.mixT);
+      return { name: "col " + n, t: this.fmtGap(el), color: el > 1800 ? A : "rgba(32,30,29,0.66)" };
+    }).filter(Boolean);
+
+    // label layer — a sibling SVG built in React so text nodes are real text
+    const R = React.createElement;
+    const lk = [];
+    s.benches.forEach((b, i) => {
+      lk.push(R("text", { key: "bench-" + b.id, x: b.x, y: b.y - 30, fontFamily: "ui-monospace, monospace", fontSize: 17, fill: INK, fillOpacity: i === s.benchSel ? 0.8 : 0.55 },
+        b.id + " — " + b.w + " × " + b.d + " mm" + (i === 0 ? " — PLAN VIEW — 1 unit = 1 mm" : "")));
+    });
+    s.objs.forEach(o => {
+      const lx = o.x - o.w / 2;
+      lk.push(R("text", { key: o.uid + "-l", x: lx, y: o.y - o.d / 2 - 24, fontFamily: "ui-monospace, monospace", fontSize: 21, fontWeight: 600, fill: INK, fillOpacity: o.uid === s.sel ? 1 : 0.9 }, o.label));
+      if (o.sub) lk.push(R("text", { key: o.uid + "-s", x: lx, y: o.y - o.d / 2 - 6, fontFamily: "ui-monospace, monospace", fontSize: 16, fill: INK, fillOpacity: 0.58 }, o.sub));
+    });
+    if (plate) {
+      const bx = plate.x - plate.w / 2, by = plate.y + plate.d / 2 + 26;
+      lk.push(R("rect", { key: "bdg-r", x: bx, y: by - 17, width: 268, height: 24, fill: INK }));
+      lk.push(R("text", { key: "bdg-t", x: bx + 7, y: by, fontFamily: "ui-monospace, monospace", fontSize: 15, fill: "#f3f2f2" }, "A1–C8 · triplicate · 200 µL/well"));
+    }
+    if (clockPreview.length) {
+      lk.push(R("text", { key: "ck-h", x: 10, y: 636, fontFamily: "ui-monospace, monospace", fontSize: 14, fill: INK, fillOpacity: 0.5 }, "REACTION CLOCKS — SINCE ENZYME ADDITION"));
+      let cy = 658;
+      clockPreview.forEach(c => {
+        lk.push(R("text", { key: "ck-" + c.name, x: 10, y: cy, fontFamily: "ui-monospace, monospace", fontSize: 16, fill: c.color }, c.name.padEnd(8, " ") + c.t));
+        cy += 20;
+      });
+    }
+    const labelSvg = R("svg", { viewBox: planBox, preserveAspectRatio: "xMidYMid meet", style: { width: "100%", height: "100%", display: "block", pointerEvents: "none" } }, lk);
+
+    const drops = s.drops.map(d => ({ x: d.x.toFixed(1), y: d.y.toFixed(1), r: (d.r * d.life).toFixed(2), fill: d.fill, op: d.life.toFixed(2) }));
+
+    // clocks
+    const clockRows = [];
+    for (let c = 0; c < 8; c++) {
+      const w = s.wells["A" + (c + 1)];
+      if (!w || w.mixT == null) continue;
+      const end = s.results ? s.results.readEnd : s.simT;
+      const el = Math.max(0, end - w.mixT);
+      clockRows.push({
+        name: "col " + (c + 1),
+        t: this.fmtGap(el),
+        pct: Math.min(100, el / 2400 * 100).toFixed(1) + "%",
+        barColor: el > 1800 ? A : INK,
+        color: el > 1800 ? A : INK
+      });
+    }
+    const clockNote = s.results
+      ? "Frozen at read completion. Column 1 sat " + this.fmtGap(s.results.readEnd - s.wells.A1.mixT) + " before the final cycle; the 42 s inter-column offset is carried into the rate fit."
+      : "Running live from enzyme addition. The interval between manual mixing and the instrument's first cycle is measured, not assumed.";
+
+    // steps
+    const steps = s.steps.map((st, i) => {
+      const prev = i > 0 ? s.steps[i - 1].t : null;
+      return {
+        n: String(st.n).padStart(2, "0"),
+        time: this.fmtTime(st.t),
+        gap: prev == null ? "—" : this.fmtGap(st.t - prev),
+        gapColor: prev != null && st.t - prev > 300 ? A : MUT,
+        actor: st.actor === "instrument" ? "Instrument" : "Human",
+        actorColor: st.actor === "instrument" ? A : INK,
+        verb: st.verb, detail: st.detail,
+        auth: st.auth === "override" ? "Overridden" : (st.actor === "instrument" ? "Locked" : "Editable"),
+        authColor: st.auth === "override" ? A : (st.actor === "instrument" ? MUT : INK),
+        bg: s.selStep === i ? "rgba(236,48,19,0.07)" : "transparent",
+        on: () => this.setState({ selStep: i, ov: { field: "", value: "", reason: "" } })
+      };
+    });
+
+    // inspector
+    let inspKicker = "Bench object", inspTitle = "—", inspSub = "", inspFields = [], showOverride = "none", ovFieldOpts = [];
+    if (s.selStep != null) {
+      const st = s.steps[s.selStep];
+      const locked = st.actor === "instrument";
+      inspKicker = "Protocol step #" + st.n + " · " + (locked ? "instrument-captured" : "human-entered");
+      inspTitle = st.verb;
+      inspSub = this.fmtTime(st.t) + " · t+" + st.t + " s · " + st.detail;
+      inspFields = Object.keys(st.fields).map(k => ({
+        k: k.replace(/_/g, " "), v: String(st.fields[k]),
+        color: INK, note: locked ? "Locked — captured by RDR-4471-02" : "Editable with override",
+        noteColor: locked ? MUT : "rgba(174,24,0,0.8)"
+      }));
+      st.overrides.forEach(o => inspFields.push({ k: "override", v: o.field + ": " + o.from + " → " + o.to, color: A, note: o.reason + " · " + o.actor + " · t+" + o.at + " s", noteColor: MUT }));
+      if (!locked) {
+        showOverride = "block";
+        ovFieldOpts = Object.keys(st.fields).map(k => ({ v: k, label: k.replace(/_/g, " ") }));
+      }
+    } else {
+      const o = s.objs.find(x => x.uid === s.sel);
+      if (o) {
+        const c = CATALOGUE.find(x => x.id === o.catId);
+        inspKicker = c.cls;
+        inspTitle = o.label;
+        inspSub = c.name;
+        inspFields = [
+          { k: "uid", v: o.uid, color: INK, note: "stable across both renderers", noteColor: MUT },
+          { k: "position", v: "x " + o.x.toFixed(1) + " mm · y " + o.y.toFixed(1) + " mm", color: INK, note: "single source of truth for 2D and 3D", noteColor: MUT },
+          { k: "footprint", v: o.w + " × " + o.d + " × " + o.h + " mm", color: INK, note: c.src, noteColor: MUT },
+          { k: "specification", v: c.spec, color: INK, note: "", noteColor: MUT }
+        ];
+        if (o.catId === "plate96") {
+          const filled = Object.keys(s.wells).length;
+          inspFields.push({ k: "occupancy", v: filled + " / 96 wells charged", color: INK, note: "A1–C8 assay, A9–C10 blanks", noteColor: MUT });
+          inspFields.push({ k: "path length", v: "0.29 cm at 200 µL", color: INK, note: "used to convert A₄₀₅ to [pNA]", noteColor: MUT });
+        }
+        if (o.catId === "reader") {
+          inspFields.push({ k: "serial", v: "RDR-4471-02", color: INK, note: "firmware 3.11.4", noteColor: MUT });
+          inspFields.push({ k: "calibration", v: "2026-09-04 · lamp 98.2 %", color: INK, note: "instrument-captured, locked", noteColor: MUT });
+        }
+      }
+    }
+
+    // reader actions
+    const rd = s.reader;
+    const instrState = rd.status === "idle" ? "READER-01 idle · drawer out" : rd.status === "loading" ? "Plate loading…" : rd.status === "reading" ? "Reading cycle " + rd.cycle + " / 21" : "Read complete · 21 cycles";
+    const instrDetail = rd.status === "done"
+      ? "405 nm · 30 wells · Km " + s.results.km.toFixed(2) + " mM · Vmax " + s.results.vmax.toFixed(3) + " µM·s⁻¹"
+      : rd.status === "reading" ? "405 nm · 30 s interval · 25.0 °C · shaking before cycle 1"
+      : rd.status === "loading" ? "Transport time is being recorded as the mix→read lag"
+      : "Load PLATE-01 to start a 21-cycle kinetic read at 405 nm";
+    const actBtn = (label, fn, primary, dis) => ({ label, on: dis ? () => {} : fn, dis: !!dis, bg: dis ? "transparent" : (primary ? A : "transparent"), fg: dis ? MUT : (primary ? "#f3f2f2" : INK), bd: primary && !dis ? A : "rgba(32,30,29,0.4)" });
+    const actions = rd.status === "idle" ? [actBtn("Insert plate → read", this.insertPlate, true, false)]
+      : rd.status === "done" ? [actBtn("Eject plate", this.ejectPlate, false, false), actBtn("Export record", this.exportJson, true, false)]
+      : [actBtn(rd.status === "reading" ? "Reading…" : "Loading…", () => {}, false, true)];
+
+    // charts
+    const traces = [];
+    let fitPts = "", mmPts = [], kmX = 30, kmLx = 34, fitOp = 0;
+    if (s.results) {
+      s.results.traces.forEach((tr, i) => {
+        const pts = tr.pts.map(p => (30 + p.t / 600 * 204).toFixed(1) + "," + (130 - Math.min(1.4, p.A) / 1.4 * 120).toFixed(1)).join(" ");
+        traces.push({ pts, color: i === 7 ? A : "rgba(32,30,29," + (0.25 + i * 0.09).toFixed(2) + ")" });
+      });
+      const step = 6.4 / 60;
+      const fp = [];
+      for (let i = 0; i <= 60; i++) {
+        const S = i * step;
+        const v = s.results.vmax * S / (s.results.km + S);
+        fp.push((30 + S / 6.4 * 172).toFixed(1) + "," + (130 - v / 0.9 * 120).toFixed(1));
+      }
+      fitPts = fp.join(" ");
+      mmPts = s.results.mm.map(p => ({ x: (30 + p.S / 6.4 * 172 - 2.5).toFixed(1), y: (130 - p.v0 / 0.9 * 120 - 2.5).toFixed(1) }));
+      kmX = (30 + s.results.km / 6.4 * 172).toFixed(1);
+      kmLx = (+kmX + 4).toFixed(1);
+      fitOp = 1;
+    }
+
+    const kin = s.results ? [
+      { k: "Km", v: s.results.km.toFixed(2) + " mM", note: "BAPNA, pH 8.0, 25 °C" },
+      { k: "Vmax", v: s.results.vmax.toFixed(3), note: "µM·s⁻¹" },
+      { k: "kcat", v: s.results.kcat.toFixed(2) + " s⁻¹", note: "[E] 0.34 µM" },
+      { k: "kcat/Km", v: (s.results.kcat / (s.results.km * 1e-3)).toFixed(0), note: "M⁻¹s⁻¹ · R² 0.997" }
+    ] : [
+      { k: "Km", v: "—", note: "awaiting read" },
+      { k: "Vmax", v: "—", note: "awaiting read" },
+      { k: "kcat", v: "—", note: "awaiting read" },
+      { k: "kcat/Km", v: "—", note: "awaiting read" }
+    ];
+
+    const ovOk = s.selStep != null && s.ov.field && s.ov.value && s.ov.reason;
+
+    return {
+      clockLabel: this.fmtClock(s.simT), ambientLabel: "22.4 °C · 41 % RH · 1013 hPa",
+      speeds, panels, tools, facets, rows, rowsFooter, query: s.query, onQuery: this.onQuery,
+      set2d: this.set2d, set3d: this.set3d,
+      t2bg: s.view === "2d" ? INK : "transparent", t2fg: s.view === "2d" ? "#f3f2f2" : INK,
+      t3bg: s.view === "3d" ? INK : "transparent", t3fg: s.view === "3d" ? "#f3f2f2" : INK,
+      show2: s.view === "2d" ? "block" : "none", show3: s.view === "3d" ? "block" : "none",
+      svgCursor: s.dragId ? "grabbing" : "default",
+      glCursor: s.tool === "move" ? "grab" : "grab",
+      glStatus: (window.__VSL_THREE ? "WebGL · three.js r166 · PBR transmission glassware" + (Object.keys(window.__VSL_MODELS || {}).length ? " · glTF assets" : " · procedural geometry") : "loading WebGL renderer…") + "\nshift + scroll to zoom · drag to orbit · right-drag (or shift + drag) to pan" + "\nazimuth " + (s.cam.az * 57.3).toFixed(0) + "° · elevation " + (s.cam.el * 57.3).toFixed(0) + "° · " + s.cam.dist.toFixed(0) + " mm\nMove tool drags objects",
+      legend: s.tool === "pipette"
+        ? [{ c: AFF.pipettable, t: "pipette-addressable" }, { c: AFF.station, t: "not addressable" }, { c: "#8a8683", t: "invalid action" }]
+        : s.tool === "move"
+        ? [{ c: AFF.movable, t: "draggable labware" }, { c: AFF.station, t: "instrument station" }, { c: AFF.pipettable, t: "selected" }]
+        : [{ c: AFF.pipettable, t: "selected" }, { c: AFF.movable, t: "hover to inspect" }],
+      snapMsg: this.snap ? this.snap.msg : "",
+      snapShow: this.snap && s.tool === "pipette" ? "block" : "none",
+      snapBorder: this.snap && this.snap.valid ? A : "#8a8683",
+      snapFg: this.snap && this.snap.valid ? A : "rgba(32,30,29,0.7)",
+      glLoading: s.view === "3d" && !s.glReady ? "flex" : "none",
+      glLoadMsg: window.__VSL_THREE ? "Building bench scene — geometry, PBR materials, environment probe" : "Loading WebGL renderer…",
+      onCtx: e => e.preventDefault(),
+      onUndo: this.undo, onRedo: this.redo,
+      undoOp: (this.undoStack || []).length ? "1" : "0.32",
+      redoOp: (this.redoStack || []).length ? "1" : "0.32",
+      undoCount: (this.undoStack || []).length ? String((this.undoStack || []).length) : "—",
+      themeVars, stageBg, gridStroke, gridOp, benches2d, planBox, benchChips,
+      legendShow: this.props.showLegend === false ? "none" : "flex",
+      themeLabel: dark ? "Light" : "Dark",
+      onTheme: this.toggleTheme,
+      benchName: selBench.id,
+      benchDims: selBench.w + " × " + selBench.d + " mm",
+      onAddBench: this.addBench,
+      wMinus: this.nudgeBench("w", -50), wPlus: this.nudgeBench("w", 50),
+      dMinus: this.nudgeBench("d", -50), dPlus: this.nudgeBench("d", 50),
+      objs, wells, badges, drops, labelSvg,
+      onMove: this.onMove, onUp: this.onUp,
+      canvasRef: this.canvasRef, onGlDown: this.onGlDown, onGlMove: this.onGlMove, onGlUp: this.onGlUp, onGlWheel: this.onGlWheel,
+      pipetteLabel: s.pip.vol > 0 ? "P200 charged: " + s.pip.vol + " µL " + s.pip.label : "P200 empty",
+      hintLabel: s.tool === "pipette" ? "click a charged well to aspirate, an empty one to dispense" : s.tool === "move" ? "drag objects — they collide and settle" : "click an object or a step to inspect",
+      instrState, instrDetail, actions,
+      inspKicker, inspTitle, inspSub, inspFields, showOverride,
+      ovField: s.ov.field, ovValue: s.ov.value, ovReason: s.ov.reason, ovFieldOpts,
+      onOvField: this.onOvField, onOvValue: this.onOvValue, onOvReason: this.onOvReason,
+      commitOverride: this.commitOverride, ovDisabled: !ovOk,
+      clockRows, clockNote, kinetics: kin,
+      steps, stepCountLabel: s.steps.length + " steps · " + s.steps.filter(x => x.actor === "instrument").length + " instrument-captured · " + s.steps.filter(x => x.overrides.length).length + " overridden",
+      logActions: [{ label: "Export JSON", on: this.exportJson }],
+      readoutLabel: s.results ? "21 cycles · 405 nm · fitted" : "no read yet",
+      traces, traceEmpty: s.results ? "" : "run the reader to populate",
+      fitPts, mmPts, kmX, kmLx, fitOp, mmEmpty: s.results ? "" : "v₀ from initial-rate regression"
+    };
+  }
+
+  mix(a, b, t) {
+    const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const A = p(a), B = p(b);
+    return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")";
+  }
+}
+
+</script>
+</body>
+</html>

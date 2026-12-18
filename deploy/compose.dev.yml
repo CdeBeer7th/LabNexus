@@ -1,0 +1,55 @@
+# version: '4.2.1'
+
+services:
+  api:
+    ports:
+      # Exposes application port for local development (bypasses Traefik)
+      - "8000:8000"
+    build:
+      target: dev
+    depends_on:
+      ui:
+        condition: service_started
+        restart: false
+      db:
+        condition: service_healthy
+    volumes:
+      # Adds current directory as volume.
+      - .:/app/src/
+    environment:
+      LABNEXUS_SERVER_ENVIRONMENT: "dev"
+      # Enables autoreload.
+      LABNEXUS_SERVER_RELOAD: "True"
+      # Cap service is reachable by Docker service name inside the network
+      LABNEXUS_SERVER_CAP_API_URL: "http://cap:3000"
+
+  # Vite dev server (replaces ephemeral prod ui build + nginx web service)
+  ui:
+    profiles: !reset []
+    build:
+      target: ui_dev
+    container_name: ui_dev
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_PROXY_TARGET: "http://api:8000"
+      VITE_CAP_PROXY_TARGET: "http://cap:3000"
+    volumes:
+      - ./ui:/app/src/ui
+      - /app/src/ui/node_modules
+    command: npm run dev -- --host 0.0.0.0
+
+  cap:
+    ports:
+      - "3333:3000"
+    environment:
+      CORS_ORIGIN: "http://localhost:5173"
+
+# There was a `traefik:` override here waiting on the ui service. Traefik moved
+# to compose-proxy.yml (its own compose project), so this overlay can no longer
+# reference it -- an override for a service the base file does not define fails
+# with "service traefik has neither an image nor a build context". The
+# depends_on was ordering convenience only, and dev traffic goes straight to
+# Vite on :5173 and the API on :8000, bypassing Traefik entirely. If you do want
+# the proxy in dev, run it separately:
+#   docker compose -f compose-proxy.yml up -d

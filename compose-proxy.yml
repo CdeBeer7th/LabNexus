@@ -1,0 +1,150 @@
+# ---------------------------------------------------------------------------
+# Reverse proxy stack (Traefik only).
+#
+# Split out from compose-allinone.yml so the app and mail stacks can be
+# restarted independently without touching TLS termination or routing. Traefik
+# discovers routes from Docker labels across ALL compose projects, so services
+# in compose.yml and compose-mail.yml are routed without being defined here --
+# they only have to sit on the traefik-shared network.
+#
+# This file OWNS the traefik-shared network; the other stacks declare it
+# external. Bring this up first:
+#   docker compose -f compose-proxy.yml up -d
+#
+# The `name:` is mandatory. Without it every compose file in this directory
+# defaults to the same project (the directory name) and each `up` treats the
+# other stacks' containers as orphans.
+# ---------------------------------------------------------------------------
+name: labnexus
+
+services:
+  # ---------------------------------------------------------------------------
+  # Reverse proxy and load balancer (Traefik)
+  #
+  # ACME: TLS-ALPN-01 challenge, validated over :443.
+  #   Blacknight is not a supported lego DNS provider, so DNS-01 is unavailable
+  #   without delegating _acme-challenge elsewhere. TLS-ALPN works here because
+  #   the ALIAS records at Blacknight make mail.labnexus.africa and
+  #   track.mail.labnexus.africa resolve publicly to the DDNS address.
+  #   It uses :443 only -- no dependency on :80, which residential ISPs block
+  #   more often than 443.
+  #
+  #   Exactly ONE challenge type may be enabled per resolver. Do not re-add
+  #   httpchallenge or dnschallenge alongside this.
+  # ---------------------------------------------------------------------------
+  traefik:
+    container_name: "traefik"
+    # v3.3 and v3.5 both hard-request Docker API 1.24 with no CLI flag or env
+    # var to change it (DOCKER_API_VERSION is NOT read by this provider), and
+    # this host's Docker Engine enforces a minimum of 1.40 -- "client version
+    # 1.24 is too old" spamming `docker logs traefik`, docker.Provider unable
+    # to route anything. Fixed as of v3.7.9: confirmed via a throwaway
+    # container that it logs "Provider connection established with docker
+    # 29.6.2 (API 1.55)" and correctly negotiates. Pin stays >=v3.7.9.
+    image: traefik:v3.7.9
+    volumes:
+      - "./letsencrypt:/letsencrypt" # Persist ACME data (acme.json)
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "./deploy/traefik/dynamic:/etc/traefik/dynamic:ro"
+    command:
+      - "--log.level=INFO"
+      - "--accesslog=true"
+      # - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      # NOT scoped to this compose project -- the whole point is that Traefik
+      # sees labels on containers from labnexus and labnexus-mail too.
+      - "--providers.docker.network=traefik-shared"
+      # deploy/traefik/dynamic/ is empty now that docker-label routing is
+      # confirmed working (postal@docker / postal-smtps@docker both live,
+      # pointing at the real container IPs) -- kept enabled as a low-cost
+      # escape hatch for one-off static routes, e.g. bootstrapping a cert for
+      # a domain before its router's container exists (TLS-ALPN-01 only
+      # requests a certificate for domains a ROUTER's Host() rule asks for,
+      # traefik/traefik#7438 -- that's what mail-cert-bootstrap.yml and later
+      # postal-routes.yml were for, both since removed as redundant).
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--providers.file.watch=true"
+
+      # ---- Entrypoints -------------------------------------------------------
+      - "--entryPoints.web.address=:80"
+      - "--entryPoints.websecure.address=:443"
+      # - "--entryPoints.web-insecure.address=:8080"
+      # Implicit-TLS SMTP submission. Traefik terminates TLS here and forwards
+      # plaintext to Postal's SMTP server inside the Docker network. This lives
+      # here rather than in compose-mail.yml because entrypoints are Traefik
+      # command-line flags -- the TCP router that uses it is a label on
+      # postal-smtp over in the mail stack.
+      - "--entryPoints.smtps.address=:465"
+
+      - "--entrypoints.websecure.http.tls=true"
+      - "--entrypoints.websecure.http.tls.certResolver=myresolver"
+      - "--entrypoints.websecure.http.tls.domains[0].main=${POSTAL_WEB_HOST:-mail.labnexus.africa}"
+      - "--entrypoints.websecure.http.tls.domains[0].sans=${POSTAL_TRACK_HOST:-track.mail.labnexus.africa}"
+      - "--entrypoints.websecure.http.tls.domains[1].main=${VIRTLAB_HOST:-virtlab.labnexus.africa}"
+
+      # ---- ACME / Let's Encrypt (TLS-ALPN-01) --------------------------------
+      - "--certificatesresolvers.myresolver.acme.tlschallenge=true"
+      # Pinned explicitly: traefik-certs-dumper v2.9.3's extractPEMPrivateKey
+      # only recognizes RSA2048/4096/8192 and EC256/EC384 for the ACME
+      # ACCOUNT key (not the domain cert). Newer lego versions can default an
+      # account to RSA3072, which isn't in that switch and panics the dumper
+      # with "unsupported key type" (dumper/v3/dumper.go:104) -- after it has
+      # already written the domain certs, so it looks like a cert failure but
+      # isn't. Only affects a NEW account registration; an already-registered
+      # account in acme.json keeps its existing (possibly unsupported) type.
+      # The dumper itself lives in compose-mail.yml (Postal is its only consumer).
+      - "--certificatesresolvers.myresolver.acme.keytype=RSA4096"
+      # Uncomment while testing so you don't burn Let's Encrypt rate limits:
+      # - "--certificatesresolvers.myresolver.acme.caserver=https://acme-staging-v02.api.letsencrypt.org/directory"
+      - "--certificatesresolvers.myresolver.acme.email=${ACME_EMAIL:?ACME_EMAIL must be set in .env}"
+      - "--certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json"
+
+      # ---- HTTP -> HTTPS redirect -------------------------------------------
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+
+    ports:
+      - "80:80" # HTTP -- redirect only. Not used by ACME. Safe to drop.
+      - "443:443" # HTTPS + TLS-ALPN-01 validation. MUST be reachable.
+      - "8080:8080" # HTTP-only for virtlab.localhost (no redirect)
+      - "465:465" # SMTPS (implicit TLS submission, terminated by Traefik)
+    restart: unless-stopped
+    networks:
+      - traefik-shared
+
+  # ---------------------------------------------------------------------------
+  # Static file server for Virtual Systems Biology Lab
+  #   - https://virtlab.labnexus.africa (HTTPS, requires DNS and port 443)
+  #   - http://virtlab.localhost:8080 (HTTP, local dev, no TLS, port 8080)
+  # ---------------------------------------------------------------------------
+  virtlab:
+    profiles: ["prod"]
+    container_name: "virtlab"
+    image: nginx:alpine
+    volumes:
+      - "./virtual-systems-biology-lab-platform/project:/usr/share/nginx/html:ro"
+      - "./deploy/nginx/nginx-virtlab.conf:/etc/nginx/conf.d/default.conf:ro"
+    labels:
+      - "traefik.enable=true"
+      - traefik.docker.network=traefik-shared
+
+      # HTTPS route for virtlab.labnexus.africa
+      - "traefik.http.routers.virtlab.rule=Host(`virtlab.labnexus.africa`)"
+      - "traefik.http.routers.virtlab.entrypoints=websecure"
+      - "traefik.http.routers.virtlab.tls.certresolver=myresolver"
+      # HTTP route for virtlab.localhost (no TLS, for local dev when 443 unavailable)
+      # - "traefik.http.routers.virtlab-http.rule=Host(`virtlab.localhost`)"
+      # - "traefik.http.routers.virtlab-http.entrypoints=web-insecure"
+      - "traefik.http.services.virtlab.loadbalancer.server.port=80"
+    restart: unless-stopped
+    networks:
+      - traefik-shared
+
+
+networks:
+  # Owned here. compose.yml and compose-mail.yml declare this external, so this
+  # stack must be up (or the network otherwise created) before they start.
+  traefik-shared:
+    name: traefik-shared
+    external: false

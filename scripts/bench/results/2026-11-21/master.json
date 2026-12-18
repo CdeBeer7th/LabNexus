@@ -1,0 +1,157 @@
+{
+  "parse": [
+    {
+      "file": "sample_spectrostar_nano.xlsx",
+      "bytes": 5567,
+      "n": 20,
+      "p50_ms": 23.06,
+      "p95_ms": 24.82,
+      "p99_ms": 25.81,
+      "max_ms": 26.06
+    },
+    {
+      "file": "SLA01P01_OD.xlsx",
+      "bytes": 18990,
+      "n": 20,
+      "p50_ms": 31.48,
+      "p95_ms": 51.03,
+      "p99_ms": 51.98,
+      "max_ms": 52.21
+    },
+    {
+      "file": "Multiskan Sky.xlsx",
+      "bytes": 31538,
+      "n": 20,
+      "p50_ms": 52.98,
+      "p95_ms": 97.36,
+      "p99_ms": 413.74,
+      "max_ms": 492.83
+    },
+    {
+      "file": "NAD1.xlsx",
+      "bytes": 51899,
+      "n": 20,
+      "p50_ms": 37.22,
+      "p95_ms": 49.2,
+      "p99_ms": 50.64,
+      "max_ms": 50.99
+    },
+    {
+      "file": "multiskan_spectrum_1500.txt",
+      "bytes": 70965,
+      "n": 20,
+      "p50_ms": 24.27,
+      "p95_ms": 30.79,
+      "p99_ms": 31.47,
+      "max_ms": 31.64
+    },
+    {
+      "file": "BioTek_Epoch2.xlsx",
+      "bytes": 72466,
+      "n": 20,
+      "p50_ms": 87.09,
+      "p95_ms": 101.36,
+      "p99_ms": 104.51,
+      "max_ms": 105.3
+    },
+    {
+      "file": "sparkcontrol_megellan_highthroughput.xlsx",
+      "bytes": 86775,
+      "n": 20,
+      "p50_ms": 76.75,
+      "p95_ms": 114.37,
+      "p99_ms": 115.1,
+      "max_ms": 115.29
+    },
+    {
+      "file": "spectra_max_190.txt",
+      "bytes": 697292,
+      "n": 20,
+      "p50_ms": 149.89,
+      "p95_ms": 197.46,
+      "p99_ms": 201.92,
+      "max_ms": 203.04
+    }
+  ],
+  "probe": [
+    {
+      "scenario": "idle",
+      "heavy_clients": 0,
+      "health_only": false,
+      "probe": {
+        "health": {
+          "n": 60,
+          "p50_ms": 3.32,
+          "p95_ms": 4.18,
+          "p99_ms": 7.61,
+          "max_ms": 11.54
+        },
+        "workspace list": {
+          "n": 60,
+          "p50_ms": 107.36,
+          "p95_ms": 132.59,
+          "p99_ms": 134.06,
+          "max_ms": 134.21
+        }
+      }
+    },
+    {
+      "scenario": "upload",
+      "heavy_clients": 4,
+      "health_only": false,
+      "probe": {
+        "health": {
+          "n": 20,
+          "p50_ms": 148.93,
+          "p95_ms": 421.02,
+          "p99_ms": 748.3,
+          "max_ms": 830.11
+        },
+        "workspace list": {
+          "n": 20,
+          "p50_ms": 782.26,
+          "p95_ms": 1022.92,
+          "p99_ms": 1063.31,
+          "max_ms": 1073.4
+        }
+      },
+      "heavy": {
+        "n": 196,
+        "p50_ms": 381.72,
+        "p95_ms": 603.81,
+        "p99_ms": 876.26,
+        "max_ms": 880.82,
+        "throughput_rps": 9.64
+      }
+    },
+    {
+      "scenario": "export",
+      "heavy_clients": 4,
+      "health_only": false,
+      "probe": {
+        "health": {
+          "n": 4,
+          "p50_ms": 1331.4,
+          "p95_ms": 1701.02,
+          "p99_ms": 1750.91,
+          "max_ms": 1763.38
+        },
+        "workspace list": {
+          "n": 4,
+          "p50_ms": 3815.51,
+          "p95_ms": 4809.89,
+          "p99_ms": 4935.05,
+          "max_ms": 4966.34
+        }
+      },
+      "heavy": {
+        "n": 41,
+        "p50_ms": 1960.96,
+        "p95_ms": 3215.7,
+        "p99_ms": 3506.9,
+        "max_ms": 3626.88,
+        "throughput_rps": 1.99
+      }
+    }
+  ]
+}

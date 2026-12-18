@@ -1,0 +1,148 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# A new push to the same branch supersedes any run still in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Keep in sync with `requires-python` in pyproject.toml.
+  PYTHON_VERSION: "3.13"
+  # Keep in sync with the `ui_build` stage in Dockerfile.
+  NODE_VERSION: "22"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Backend lint / types.
+  #
+  # These are ADVISORY (`continue-on-error`) because the existing codebase does
+  # not pass them yet: ruff reports ~1200 findings, mypy ~350. They still run so
+  # the backlog stays visible and regressions are obvious in the job summary.
+  # Flip `continue-on-error` to false per job once its backlog reaches zero.
+  # ---------------------------------------------------------------------------
+  lint:
+    name: ruff (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+
+    - name: Set up Python
+      run: uv python install ${{ env.PYTHON_VERSION }}
+
+    - name: Install deps
+      run: uv sync --locked --group dev
+
+    - name: ruff check
+      run: uv run ruff check --output-format=github labnexus_server/
+
+    - name: ruff format
+      if: always()
+      run: uv run ruff format --check --diff labnexus_server/
+
+  mypy:
+    name: mypy (advisory)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+
+    - name: Set up Python
+      run: uv python install ${{ env.PYTHON_VERSION }}
+
+    - name: Install deps
+      run: uv sync --locked --group dev
+
+    - name: mypy
+      run: uv run mypy labnexus_server/
+
+  # ---------------------------------------------------------------------------
+  # Backend tests — blocking.
+  # ---------------------------------------------------------------------------
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_PASSWORD: labnexus_server
+          POSTGRES_USER: labnexus_server
+          POSTGRES_DB: labnexus_server
+        options: >-
+          --health-cmd="pg_isready -U labnexus_server"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+        ports:
+        - 5432:5432
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        enable-cache: true
+
+    - name: Set up Python
+      run: uv python install ${{ env.PYTHON_VERSION }}
+
+    - name: Install deps
+      run: uv sync --locked --group dev
+
+    - name: Run pytest
+      run: uv run pytest -vv --cov="labnexus_server" labnexus_server/tests/
+      env:
+        LABNEXUS_SERVER_HOST: "0.0.0.0"
+        LABNEXUS_SERVER_DB_HOST: localhost
+        # The suite creates and drops its own database; never let a CI run
+        # report into a real Sentry project.
+        LABNEXUS_SERVER_SENTRY_DSN: ""
+
+  # ---------------------------------------------------------------------------
+  # Frontend — typecheck and build are blocking (both pass today); eslint is
+  # advisory for the same reason as ruff/mypy above (~209 findings).
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: ui typecheck + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+    - uses: actions/checkout@v5
+
+    - name: Set up Node
+      uses: actions/setup-node@v5
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: npm
+        cache-dependency-path: ui/package-lock.json
+
+    - name: Install deps
+      run: npm ci
+
+    - name: Typecheck
+      run: npm run typecheck
+
+    - name: Build
+      run: npm run build
+
+    - name: eslint (advisory)
+      if: always()
+      continue-on-error: true
+      run: npm run lint

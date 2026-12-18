@@ -1,0 +1,490 @@
+{
+  "mix": [
+    [
+      "document load",
+      0.5
+    ],
+    [
+      "revision poll",
+      0.3
+    ],
+    [
+      "workspace list",
+      0.2
+    ]
+  ],
+  "duration_s": 30.0,
+  "levels": [
+    {
+      "concurrency": 1,
+      "duration_s": 30.04,
+      "requests_ok": 706,
+      "requests_failed": 0,
+      "error_rate": 0.0,
+      "keepalive_retries": 0,
+      "errors": {},
+      "error_samples": {},
+      "throughput_rps": 23.5,
+      "all": {
+        "n": 706,
+        "mean_ms": 42.54,
+        "p50_ms": 34.13,
+        "p95_ms": 72.32,
+        "p99_ms": 94.05,
+        "min_ms": 12.07,
+        "max_ms": 607.67
+      },
+      "per_op": {
+        "document load": {
+          "n": 342,
+          "mean_ms": 61.19,
+          "p50_ms": 56.32,
+          "p95_ms": 75.59,
+          "p99_ms": 91.64,
+          "min_ms": 45.11,
+          "max_ms": 607.67
+        },
+        "revision poll": {
+          "n": 202,
+          "mean_ms": 15.32,
+          "p50_ms": 15.05,
+          "p95_ms": 18.48,
+          "p99_ms": 19.52,
+          "min_ms": 12.07,
+          "max_ms": 26.6
+        },
+        "workspace list": {
+          "n": 162,
+          "mean_ms": 37.1,
+          "p50_ms": 28.75,
+          "p95_ms": 34.93,
+          "p99_ms": 288.65,
+          "min_ms": 21.81,
+          "max_ms": 584.95
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 0.6,
+        "samples": 28,
+        "workers": 3,
+        "worker_rss_mib_mean": 427.6,
+        "worker_rss_mib_max": 454.0,
+        "worker_pss_mib_mean": 351.6,
+        "worker_pss_mib_max": 377.6,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1041.1
+      },
+      "postgres": {
+        "connections_max": 6,
+        "connections_mean": 6.0,
+        "idle_in_transaction_max": 1
+      }
+    },
+    {
+      "concurrency": 2,
+      "duration_s": 30.04,
+      "requests_ok": 1066,
+      "requests_failed": 0,
+      "error_rate": 0.0,
+      "keepalive_retries": 0,
+      "errors": {},
+      "error_samples": {},
+      "throughput_rps": 35.5,
+      "all": {
+        "n": 1066,
+        "mean_ms": 56.31,
+        "p50_ms": 49.68,
+        "p95_ms": 85.59,
+        "p99_ms": 231.61,
+        "min_ms": 8.89,
+        "max_ms": 1545.8
+      },
+      "per_op": {
+        "document load": {
+          "n": 512,
+          "mean_ms": 78.62,
+          "p50_ms": 66.31,
+          "p95_ms": 91.56,
+          "p99_ms": 345.2,
+          "min_ms": 45.76,
+          "max_ms": 1506.43
+        },
+        "revision poll": {
+          "n": 324,
+          "mean_ms": 23.69,
+          "p50_ms": 21.45,
+          "p95_ms": 39.36,
+          "p99_ms": 72.41,
+          "min_ms": 8.89,
+          "max_ms": 267.75
+        },
+        "workspace list": {
+          "n": 230,
+          "mean_ms": 52.61,
+          "p50_ms": 39.3,
+          "p95_ms": 54.43,
+          "p99_ms": 176.56,
+          "min_ms": 23.15,
+          "max_ms": 1545.8
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 1.07,
+        "samples": 28,
+        "workers": 3,
+        "worker_rss_mib_mean": 417.3,
+        "worker_rss_mib_max": 454.1,
+        "worker_pss_mib_mean": 343.2,
+        "worker_pss_mib_max": 382.7,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1046.8
+      },
+      "postgres": {
+        "connections_max": 8,
+        "connections_mean": 6.8,
+        "idle_in_transaction_max": 3
+      }
+    },
+    {
+      "concurrency": 5,
+      "duration_s": 30.26,
+      "requests_ok": 1953,
+      "requests_failed": 0,
+      "error_rate": 0.0,
+      "keepalive_retries": 1,
+      "errors": {},
+      "error_samples": {},
+      "throughput_rps": 64.5,
+      "all": {
+        "n": 1953,
+        "mean_ms": 77.17,
+        "p50_ms": 64.3,
+        "p95_ms": 129.27,
+        "p99_ms": 705.96,
+        "min_ms": 10.68,
+        "max_ms": 1447.65
+      },
+      "per_op": {
+        "document load": {
+          "n": 965,
+          "mean_ms": 107.78,
+          "p50_ms": 83.13,
+          "p95_ms": 146.05,
+          "p99_ms": 1070.93,
+          "min_ms": 50.01,
+          "max_ms": 1447.65
+        },
+        "revision poll": {
+          "n": 578,
+          "mean_ms": 37.75,
+          "p50_ms": 24.81,
+          "p95_ms": 52.74,
+          "p99_ms": 325.75,
+          "min_ms": 10.68,
+          "max_ms": 1122.71
+        },
+        "workspace list": {
+          "n": 410,
+          "mean_ms": 60.7,
+          "p50_ms": 47.45,
+          "p95_ms": 78.54,
+          "p99_ms": 284.67,
+          "min_ms": 27.16,
+          "max_ms": 1197.19
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 1.65,
+        "samples": 28,
+        "workers": 3,
+        "worker_rss_mib_mean": 410.6,
+        "worker_rss_mib_max": 423.9,
+        "worker_pss_mib_mean": 335.8,
+        "worker_pss_mib_max": 347.9,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1020.6
+      },
+      "postgres": {
+        "connections_max": 11,
+        "connections_mean": 10.6,
+        "idle_in_transaction_max": 6
+      }
+    },
+    {
+      "concurrency": 10,
+      "duration_s": 30.85,
+      "requests_ok": 2573,
+      "requests_failed": 0,
+      "error_rate": 0.0,
+      "keepalive_retries": 0,
+      "errors": {},
+      "error_samples": {},
+      "throughput_rps": 83.4,
+      "all": {
+        "n": 2573,
+        "mean_ms": 119.44,
+        "p50_ms": 85.43,
+        "p95_ms": 270.25,
+        "p99_ms": 1166.02,
+        "min_ms": 8.85,
+        "max_ms": 1451.21
+      },
+      "per_op": {
+        "document load": {
+          "n": 1256,
+          "mean_ms": 157.32,
+          "p50_ms": 115.76,
+          "p95_ms": 324.85,
+          "p99_ms": 1180.02,
+          "min_ms": 58.76,
+          "max_ms": 1451.21
+        },
+        "revision poll": {
+          "n": 781,
+          "mean_ms": 65.49,
+          "p50_ms": 38.62,
+          "p95_ms": 114.6,
+          "p99_ms": 1092.53,
+          "min_ms": 8.85,
+          "max_ms": 1182.95
+        },
+        "workspace list": {
+          "n": 536,
+          "mean_ms": 109.3,
+          "p50_ms": 64.64,
+          "p95_ms": 182.46,
+          "p99_ms": 1245.21,
+          "min_ms": 25.3,
+          "max_ms": 1447.6
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 2.25,
+        "samples": 28,
+        "workers": 3,
+        "worker_rss_mib_mean": 423.8,
+        "worker_rss_mib_max": 426.8,
+        "worker_pss_mib_mean": 347.0,
+        "worker_pss_mib_max": 350.5,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1029.0
+      },
+      "postgres": {
+        "connections_max": 21,
+        "connections_mean": 18.4,
+        "idle_in_transaction_max": 10
+      }
+    },
+    {
+      "concurrency": 25,
+      "duration_s": 36.02,
+      "requests_ok": 296,
+      "requests_failed": 0,
+      "error_rate": 0.0,
+      "keepalive_retries": 8,
+      "errors": {},
+      "error_samples": {},
+      "throughput_rps": 8.2,
+      "all": {
+        "n": 296,
+        "mean_ms": 3032.57,
+        "p50_ms": 469.78,
+        "p95_ms": 29606.3,
+        "p99_ms": 30309.83,
+        "min_ms": 12.62,
+        "max_ms": 30428.8
+      },
+      "per_op": {
+        "document load": {
+          "n": 148,
+          "mean_ms": 3673.87,
+          "p50_ms": 663.84,
+          "p95_ms": 29735.72,
+          "p99_ms": 30333.92,
+          "min_ms": 83.16,
+          "max_ms": 30428.8
+        },
+        "revision poll": {
+          "n": 84,
+          "mean_ms": 1718.23,
+          "p50_ms": 284.52,
+          "p95_ms": 1304.36,
+          "p99_ms": 29482.72,
+          "min_ms": 12.62,
+          "max_ms": 29495.76
+        },
+        "workspace list": {
+          "n": 64,
+          "mean_ms": 3274.63,
+          "p50_ms": 461.71,
+          "p95_ms": 29592.98,
+          "p99_ms": 30350.7,
+          "min_ms": 62.5,
+          "max_ms": 30426.49
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 0.77,
+        "samples": 34,
+        "workers": 3,
+        "worker_rss_mib_mean": 406.0,
+        "worker_rss_mib_max": 431.3,
+        "worker_pss_mib_mean": 331.8,
+        "worker_pss_mib_max": 359.5,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1039.9
+      },
+      "postgres": {
+        "connections_max": 30,
+        "connections_mean": 17.6,
+        "idle_in_transaction_max": 19
+      }
+    },
+    {
+      "concurrency": 50,
+      "duration_s": 31.12,
+      "requests_ok": 2027,
+      "requests_failed": 13,
+      "error_rate": 0.0064,
+      "keepalive_retries": 17,
+      "errors": {
+        "revision poll: HTTP 500": 5,
+        "document load: HTTP 500": 6,
+        "workspace list: HTTP 500": 2
+      },
+      "error_samples": {
+        "revision poll: HTTP 500": "Internal Server Error",
+        "document load: HTTP 500": "Internal Server Error",
+        "workspace list: HTTP 500": "Internal Server Error"
+      },
+      "throughput_rps": 65.1,
+      "all": {
+        "n": 2027,
+        "mean_ms": 561.75,
+        "p50_ms": 227.37,
+        "p95_ms": 748.55,
+        "p99_ms": 2446.27,
+        "min_ms": 28.33,
+        "max_ms": 30967.7
+      },
+      "per_op": {
+        "document load": {
+          "n": 987,
+          "mean_ms": 798.81,
+          "p50_ms": 353.82,
+          "p95_ms": 934.08,
+          "p99_ms": 30516.52,
+          "min_ms": 117.11,
+          "max_ms": 30967.7
+        },
+        "revision poll": {
+          "n": 620,
+          "mean_ms": 240.12,
+          "p50_ms": 150.66,
+          "p95_ms": 495.91,
+          "p99_ms": 1532.19,
+          "min_ms": 28.33,
+          "max_ms": 29860.49
+        },
+        "workspace list": {
+          "n": 420,
+          "mean_ms": 479.42,
+          "p50_ms": 209.58,
+          "p95_ms": 667.58,
+          "p99_ms": 1827.15,
+          "min_ms": 69.05,
+          "max_ms": 30525.25
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 1.96,
+        "samples": 29,
+        "workers": 3,
+        "worker_rss_mib_mean": 424.3,
+        "worker_rss_mib_max": 436.3,
+        "worker_pss_mib_mean": 348.7,
+        "worker_pss_mib_max": 369.5,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1052.9
+      },
+      "postgres": {
+        "connections_max": 44,
+        "connections_mean": 37.9,
+        "idle_in_transaction_max": 36
+      }
+    },
+    {
+      "concurrency": 100,
+      "duration_s": 30.84,
+      "requests_ok": 74,
+      "requests_failed": 41,
+      "error_rate": 0.3565,
+      "keepalive_retries": 0,
+      "errors": {
+        "document load: HTTP 500": 19,
+        "revision poll: HTTP 500": 13,
+        "workspace list: HTTP 500": 9
+      },
+      "error_samples": {
+        "document load: HTTP 500": "Internal Server Error",
+        "revision poll: HTTP 500": "Internal Server Error",
+        "workspace list: HTTP 500": "Internal Server Error"
+      },
+      "throughput_rps": 2.4,
+      "all": {
+        "n": 74,
+        "mean_ms": 24478.42,
+        "p50_ms": 30634.69,
+        "p95_ms": 30765.95,
+        "p99_ms": 30780.37,
+        "min_ms": 474.53,
+        "max_ms": 30782.37
+      },
+      "per_op": {
+        "document load": {
+          "n": 36,
+          "mean_ms": 30643.34,
+          "p50_ms": 30695.71,
+          "p95_ms": 30777.74,
+          "p99_ms": 30781.41,
+          "min_ms": 29843.25,
+          "max_ms": 30782.37
+        },
+        "revision poll": {
+          "n": 20,
+          "mean_ms": 9495.37,
+          "p50_ms": 765.68,
+          "p95_ms": 30011.27,
+          "p99_ms": 30027.79,
+          "min_ms": 474.53,
+          "max_ms": 30031.92
+        },
+        "workspace list": {
+          "n": 18,
+          "mean_ms": 28796.41,
+          "p50_ms": 30600.3,
+          "p95_ms": 30715.18,
+          "p99_ms": 30717.04,
+          "min_ms": 771.16,
+          "max_ms": 30717.5
+        }
+      },
+      "memory": {
+        "api_cpu_cores_mean": 0.17,
+        "samples": 29,
+        "workers": 3,
+        "worker_rss_mib_mean": 436.9,
+        "worker_rss_mib_max": 437.1,
+        "worker_pss_mib_mean": 359.6,
+        "worker_pss_mib_max": 359.8,
+        "master_rss_mib": 43.3,
+        "container_mib_max": 1065.0
+      },
+      "postgres": {
+        "connections_max": 45,
+        "connections_mean": 44.0,
+        "idle_in_transaction_max": 45
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "n": 200,
+  "warmup": 20,
+  "ops": {
+    "health": {
+      "n": 200,
+      "mean_ms": 2.26,
+      "p50_ms": 2.28,
+      "p95_ms": 2.92,
+      "p99_ms": 3.12,
+      "min_ms": 1.65,
+      "max_ms": 4.96,
+      "response_bytes": 4
+    },
+    "workspace list": {
+      "n": 200,
+      "mean_ms": 52.89,
+      "p50_ms": 52.17,
+      "p95_ms": 72.95,
+      "p99_ms": 81.93,
+      "min_ms": 32.67,
+      "max_ms": 85.26,
+      "response_bytes": 970
+    },
+    "document load: ethanol.json": {
+      "n": 200,
+      "mean_ms": 56.41,
+      "p50_ms": 51.11,
+      "p95_ms": 64.61,
+      "p99_ms": 70.85,
+      "min_ms": 36.96,
+      "max_ms": 1117.24,
+      "response_bytes": 15345
+    },
+    "document load: abts.json": {
+      "n": 200,
+      "mean_ms": 69.92,
+      "p50_ms": 57.77,
+      "p95_ms": 70.94,
+      "p99_ms": 361.66,
+      "min_ms": 39.17,
+      "max_ms": 1572.16,
+      "response_bytes": 90835
+    },
+    "document load: abts_x10.json": {
+      "n": 200,
+      "mean_ms": 172.78,
+      "p50_ms": 128.01,
+      "p95_ms": 372.79,
+      "p99_ms": 390.17,
+      "min_ms": 119.41,
+      "max_ms": 1326.5,
+      "response_bytes": 848936
+    },
+    "document load: Model_4.omex": {
+      "n": 200,
+      "mean_ms": 67.3,
+      "p50_ms": 59.92,
+      "p95_ms": 70.2,
+      "p99_ms": 108.05,
+      "min_ms": 40.78,
+      "max_ms": 1678.5,
+      "response_bytes": 27402
+    },
+    "revision poll": {
+      "n": 200,
+      "mean_ms": 17.54,
+      "p50_ms": 18.47,
+      "p95_ms": 20.48,
+      "p99_ms": 21.03,
+      "min_ms": 9.94,
+      "max_ms": 21.18,
+      "response_bytes": 63
+    }
+  }
+}

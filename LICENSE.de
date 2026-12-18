@@ -1,0 +1,51 @@
+BSD-3-Clause-Lizenz (Deutsche Übersetzung)
+==========================================
+
+Hinweis: Dies ist eine inoffizielle Übersetzung, die nur als Verständnishilfe
+dient. Rechtlich maßgeblich ist allein die englischsprachige Fassung in der
+Datei LICENSE.
+
+Copyright (c) 2024-2026, Coenraad de Beer
+Alle Rechte vorbehalten.
+
+Die Weiterverbreitung und Verwendung in Quell- und Binärform, mit oder ohne
+Änderungen, sind gestattet, sofern die folgenden Bedingungen erfüllt sind:
+
+1. Weiterverbreitungen des Quellcodes müssen den obigen Copyright-Vermerk,
+   diese Liste der Bedingungen und den folgenden Haftungsausschluss
+   beibehalten.
+
+2. Weiterverbreitungen in Binärform müssen den obigen Copyright-Vermerk,
+   diese Liste der Bedingungen und den folgenden Haftungsausschluss in der
+   Dokumentation und/oder anderen mit der Verbreitung gelieferten Materialien
+   wiedergeben.
+
+3. Weder der Name des Rechteinhabers noch die Namen seiner Mitwirkenden
+   dürfen ohne ausdrückliche vorherige schriftliche Genehmigung dazu
+   verwendet werden, von dieser Software abgeleitete Produkte zu unterstützen
+   oder zu bewerben.
+
+DIESE SOFTWARE WIRD VON DEN RECHTEINHABERN UND MITWIRKENDEN „WIE BESEHEN"
+BEREITGESTELLT; JEGLICHE AUSDRÜCKLICHEN ODER STILLSCHWEIGENDEN
+GEWÄHRLEISTUNGEN, EINSCHLIESSLICH, ABER NICHT BESCHRÄNKT AUF DIE
+STILLSCHWEIGENDEN GEWÄHRLEISTUNGEN DER MARKTGÄNGIGKEIT UND DER EIGNUNG FÜR
+EINEN BESTIMMTEN ZWECK, WERDEN AUSGESCHLOSSEN. IN KEINEM FALL HAFTEN DER
+RECHTEINHABER ODER DIE MITWIRKENDEN FÜR DIREKTE, INDIREKTE, BEILÄUFIGE,
+BESONDERE ODER EXEMPLARISCHE SCHÄDEN ODER FOLGESCHÄDEN (EINSCHLIESSLICH,
+ABER NICHT BESCHRÄNKT AUF DIE BESCHAFFUNG VON ERSATZGÜTERN ODER
+-DIENSTLEISTUNGEN, NUTZUNGS-, DATEN- ODER GEWINNVERLUSTE ODER
+GESCHÄFTSUNTERBRECHUNG), WIE AUCH IMMER VERURSACHT UND UNABHÄNGIG VON DER
+HAFTUNGSTHEORIE, OB AUS VERTRAG, VERSCHULDENSUNABHÄNGIGER HAFTUNG ODER
+DELIKT (EINSCHLIESSLICH FAHRLÄSSIGKEIT ODER ANDERWEITIG), DIE SICH IN
+IRGENDEINER WEISE AUS DER NUTZUNG DIESER SOFTWARE ERGEBEN, SELBST WENN AUF
+DIE MÖGLICHKEIT SOLCHER SCHÄDEN HINGEWIESEN WURDE.
+
+---
+
+Anmerkung: Diese Lizenz gilt ausschließlich für den LabNexus-Quellcode in
+diesem Repository. Sie gilt nicht für den gehosteten LabNexus-Dienst oder
+die Domains labnexus.space und labnexus.africa (diese unterliegen dem
+Endbenutzer-Lizenzvertrag unter /eula auf dem Dienst), nicht für den Namen
+„LabNexus" und das zugehörige Branding und nicht für
+Drittanbieter-Abhängigkeiten, die weiterhin ihren eigenen Lizenzen
+unterliegen — siehe das Verzeichnis „third-party licenses".

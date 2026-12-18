@@ -117,7 +117,6 @@ The mapper fails loudly rather than inventing structure:
 ## Conformance suite
 
 ```bash
-git submodule update --init vendor/labnexus_plate_parsers
 pytest labnexus_plate_bridge/tests/ -q      # 61 passed, 1 xfailed
 ```
 

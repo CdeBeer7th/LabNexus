@@ -95,7 +95,6 @@ microseconds, small next to the parse.
 ## Reproduce
 
 ```bash
-git submodule update --init vendor/labnexus_plate_parsers
 export LABNEXUS_SERVER_WORKERS_COUNT=1 LABNEXUS_SERVER_CAP_ENABLED=false \
   LABNEXUS_SERVER_ADMIN_EMAIL=bench-admin@example.org \
   LABNEXUS_SERVER_ADMIN_PASSWORD='Kinetic-Vortex-7319!' \

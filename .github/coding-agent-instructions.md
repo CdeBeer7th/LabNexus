@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-LabNexus Server is a full-stack laboratory information management system (LIMS). The backend is built with **FastAPI** (Python 3.13), uses **SQLAlchemy** (async) with **PostgreSQL**, and is served via **Uvicorn**/**Gunicorn**. The frontend is a **React** (Create React App, Node 22) SPA. The stack is orchestrated with **Docker Compose** and reverse-proxied by **Traefik** with automatic TLS.
+LabNexus Server is a full-stack laboratory information management system (LIMS). The backend is built with **FastAPI** (Python 3.14), uses **SQLAlchemy** (async) with **PostgreSQL**, and is served via **Uvicorn**/**Gunicorn**. The frontend is a **React** (Create React App, Node 22) SPA. The stack is orchestrated with **Docker Compose** and reverse-proxied by **Traefik** with automatic TLS.
 
 Package management uses **uv** (not Poetry — Poetry references in CI and pre-commit are outdated).
 
@@ -62,7 +62,7 @@ Package management uses **uv** (not Poetry — Poetry references in CI and pre-c
 
 ### Prerequisites
 
-- Python 3.13 and [uv](https://docs.astral.sh/uv/) (v0.9+)
+- Python 3.14 and [uv](https://docs.astral.sh/uv/) (v0.9+)
 - Node.js 22+ and npm 10+ (for frontend)
 - PostgreSQL 16+ (or use Docker)
 
@@ -98,7 +98,7 @@ uv run ruff check --fix . # Auto-fix lint issues
 uv run ruff format .      # Format code
 ```
 
-Always run `ruff check` before committing Python changes. The target Python version is 3.13.
+Always run `ruff check` before committing Python changes. The target Python version is 3.14.
 
 ## Testing
 

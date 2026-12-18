@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-LabNexus is a full-stack LIMS (Laboratory Information Management System) for enzyme kinetics and EnzymeML data. Stack: **FastAPI** (Python 3.13) + **SQLAlchemy 2.0 async** + **PostgreSQL**, fronted by **Vite + React 19** (`ui/`) and reverse-proxied by **Traefik** in production.
+LabNexus is a full-stack LIMS (Laboratory Information Management System) for enzyme kinetics and EnzymeML data. Stack: **FastAPI** (Python 3.14) + **SQLAlchemy 2.0 async** + **PostgreSQL**, fronted by **Vite + React 19** (`ui/`) and reverse-proxied by **Traefik** in production.
 
 **Package manager: `uv` only — never `pip` or `poetry`.**
 
@@ -14,7 +14,7 @@ LabNexus is a full-stack LIMS (Laboratory Information Management System) for enz
 
 Work exclusively in these two directories:
 
-- `labnexus_server/` — FastAPI backend (Python 3.13)
+- `labnexus_server/` — FastAPI backend (Python 3.14)
 - `ui/` — Official frontend (Vite + React 19 + TypeScript + shadcn/ui + Tailwind 4)
 
 Ignore for normal tasks: `ux/` (deprecated CRA frontend), `uui/`, `vite_ui_example/`.
@@ -270,7 +270,7 @@ result = await session.execute(
 return result.scalars().all()
 ```
 
-### Type annotations (Python 3.13+)
+### Type annotations (Python 3.14+)
 
 ```python
 def get_user(user_id: int | None = None) -> User | None: ...
@@ -324,7 +324,7 @@ Copy `development_example.env` → `.env` for local development.
 
 ## Known Technical Debt
 
-- **CI** (`.github/workflows/tests.yml`) runs on uv + Python 3.13. `pytest` and the
+- **CI** (`.github/workflows/tests.yml`) runs on uv + Python 3.14. `pytest` and the
   `ui` typecheck/build jobs are blocking; `ruff`, `mypy` and `eslint` are **advisory**
   (`continue-on-error: true`) because of an existing backlog — ruff ~1200, mypy ~350,
   eslint ~209. Flip a job to blocking once its backlog is cleared.

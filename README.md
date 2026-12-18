@@ -1,16 +1,7 @@
 # LabNexus
 
-> **Cloning:** this repository has two submodules. Use
-> `git clone --recurse-submodules <url>`, or run
-> `git submodule update --init` in an existing clone.
->
-> `vendor/labnexus_plate_parsers/` tracks the private package
-> [`CdeBeer7th/labnexus_plate_parsers`](https://github.com/CdeBeer7th/labnexus_plate_parsers)
-> on branch `main` — the plate-reader parsers and unified structured schema shared
-> with the [pyProbe](https://github.com/CdeBeer7th/labnexus_pyprobe) bench client,
-> which vendors the same submodule at the same path so the two cannot disagree
-> about what an instrument file means. It is a **build dependency**:
-> `docker compose build` and `uv sync` both fail without it.
+> **Cloning:** `manuscript/` is an optional submodule pointing at a private
+> repository. Nothing needs it to build or run.
 
 
 
@@ -97,26 +88,13 @@ flowchart TB
 
 ### 1. Clone the repository
 
-This repo has one git submodule:
-
-- [`vendor/labnexus_plate_parsers/`](https://github.com/CdeBeer7th/labnexus_plate_parsers) — the plate-reader parsers and unified structured schema. **Required to build** — `docker compose build` and `uv sync` both fail without it.
-
-It is currently a private repository, so cloning it requires access.
-
 ```bash
-git clone --recurse-submodules https://github.com/CdeBeer7th/LabNexus.git
+git clone https://github.com/CdeBeer7th/LabNexus.git
 cd LabNexus
 ```
 
-Already have a clone without `--recurse-submodules`?
-
-```bash
-git submodule update --init vendor/labnexus_plate_parsers   # required to build
-```
-
-`git submodule status` shows a leading `+` if a submodule checkout has drifted
-from the commit the parent repo records — see `CLAUDE.md` before touching
-the submodule further.
+Do not use `--recurse-submodules` unless you have access to the private
+`manuscript/` repository; the application does not need it.
 
 > **GeoIP databases are not included.** MaxMind's licence does not let this
 > repository redistribute them. To enable country lookups, download

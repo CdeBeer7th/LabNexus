@@ -2,7 +2,7 @@
 
 
 
-Laboratory Information Management System (LIMS) for enzyme kinetics and EnzymeML data. Full-stack app: **FastAPI** (Python 3.13), **Vite + React** (`ui/`), **PostgreSQL**, **Docker Compose**, and **Traefik** in production.
+Laboratory Information Management System (LIMS) for enzyme kinetics and EnzymeML data. Full-stack app: **FastAPI** (Python 3.14), **Vite + React** (`ui/`), **PostgreSQL**, **Docker Compose**, and **Traefik** in production.
 
 Overview of request routing in each environment (details in [Routing](#routing)):
 
@@ -1119,7 +1119,7 @@ read when it is open, and the sender's bubbles flip from "sent" to "read".
 
 | Tool       | Version | Notes                          |
 |------------|---------|--------------------------------|
-| Python     | 3.13+   | Required by `pyproject.toml`   |
+| Python     | 3.14+   | Required by `pyproject.toml`   |
 | uv         | 0.9+    | Package manager (not Poetry)   |
 | Node.js    | 20+     | Frontend toolchain             |
 | npm        | 10+     | Ships with Node 22             |
@@ -1217,7 +1217,7 @@ labnexus_server/
 |------------|--------------------|----------------------------------------------|
 | `ui_build` | `node:22-alpine`   | `npm run build` → `ui/dist`                  |
 | `ui_dev`   | extends `ui_build` | Vite dev server (port 5173)                  |
-| `prod`     | `python:3.13-slim` | Production API image                         |
+| `prod`     | `python:3.14-slim` | Production API image                         |
 | `dev`      | extends `prod`     | Adds test and dev Python dependencies        |
 
 ---
@@ -2642,7 +2642,7 @@ Two deliberate omissions:
 | `ruff (advisory)` | No | `ruff check --output-format=github` + `ruff format --check --diff` |
 | `mypy (advisory)` | No | `mypy labnexus_server/` |
 
-Python is 3.13 (`PYTHON_VERSION`, keep in sync with `requires-python` in `pyproject.toml`) and Node is 22 (`NODE_VERSION`, keep in sync with the `ui_build` stage in the `Dockerfile`). Dependencies install with `uv sync --locked --group dev`, so a drifted `uv.lock` fails the run rather than silently resolving something else.
+Python is 3.14 (`PYTHON_VERSION`, keep in sync with `requires-python` in `pyproject.toml`) and Node is 22 (`NODE_VERSION`, keep in sync with the `ui_build` stage in the `Dockerfile`). Dependencies install with `uv sync --locked --group dev`, so a drifted `uv.lock` fails the run rather than silently resolving something else.
 
 **Why three jobs are advisory:** they were switched on against an existing backlog — ruff ~1200 findings, mypy ~350, eslint ~209 — so `continue-on-error: true` keeps the backlog visible in the job summary without blocking every change. Flip a job to blocking once its backlog reaches zero.
 
@@ -2656,7 +2656,7 @@ Image publishing is **not** wired up yet — see [Publishing and Distribution](#
 |------------------|------------------------------------------|--------------|
 | Backend          | FastAPI, Uvicorn, Gunicorn               | Latest       |
 | Package manager  | uv                                       | 0.9+         |
-| Python           | CPython                                  | 3.13         |
+| Python           | CPython                                  | 3.14         |
 | Frontend         | React, Vite, shadcn/ui, Tailwind (`ui/`) | 19 / Vite 8  |
 | Static (prod)    | nginx (`web` service)                    | Alpine       |
 | Node             | Node.js                                  | 20           |
@@ -2671,7 +2671,7 @@ Image publishing is **not** wired up yet — see [Publishing and Distribution](#
 | Lint / format    | Ruff                                     | 0.15         |
 | Type checking    | mypy (backend), `tsc -b` (frontend)      | 1.20 / TS 5.9 |
 | Tests            | Pytest                                   | Latest       |
-| CI               | GitHub Actions (`uv`, Python 3.13, Node 22) | —         |
+| CI               | GitHub Actions (`uv`, Python 3.14, Node 22) | —         |
 | Hooks            | pre-commit (ruff on commit; mypy manual) | Latest       |
 | Logging          | Loguru                                   | Latest       |
 

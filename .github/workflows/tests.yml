@@ -11,7 +11,7 @@ concurrency:
 
 env:
   # Keep in sync with `requires-python` in pyproject.toml.
-  PYTHON_VERSION: "3.13"
+  PYTHON_VERSION: "3.14"
   # Keep in sync with the `ui_build` stage in Dockerfile.
   NODE_VERSION: "22"
 

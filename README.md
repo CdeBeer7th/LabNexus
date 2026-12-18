@@ -1,8 +1,5 @@
 # LabNexus
 
-> **Cloning:** `manuscript/` is an optional submodule pointing at a private
-> repository. Nothing needs it to build or run.
-
 
 
 Laboratory Information Management System (LIMS) for enzyme kinetics and EnzymeML data. Full-stack app: **FastAPI** (Python 3.13), **Vite + React** (`ui/`), **PostgreSQL**, **Docker Compose**, and **Traefik** in production.
@@ -92,9 +89,6 @@ flowchart TB
 git clone https://github.com/CdeBeer7th/LabNexus.git
 cd LabNexus
 ```
-
-Do not use `--recurse-submodules` unless you have access to the private
-`manuscript/` repository; the application does not need it.
 
 > **GeoIP databases are not included.** MaxMind's licence does not let this
 > repository redistribute them. To enable country lookups, download

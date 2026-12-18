@@ -28,10 +28,6 @@ shims over it; `views.py` dispatches through its registry. Tests live in
 separate `CdeBeer7th/labnexus_plate_parsers` repository, so a parser change here
 has to be copied there or the two will drift.
 
-### `manuscript/` — git submodule
-
-Optional, private (`CdeBeer7th/MyThesis`), excluded from the Docker build context.
-
 ---
 
 ## Common Commands

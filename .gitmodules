@@ -1,4 +1,0 @@
-[submodule "manuscript"]
-	path = manuscript
-	url = https://github.com/CdeBeer7th/MyThesis.git
-	branch = main

@@ -180,8 +180,10 @@ class EntityConflictError(DocumentConflictError):
 
 
 # Changelog operations that rewrite the whole document, so every entity in it
-# counts as changed for the purpose of the stale-entity check.
-WHOLE_DOCUMENT_OPERATIONS = frozenset({"replace", "import", "restore"})
+# counts as changed for the purpose of the stale-entity check. Not "import": it
+# only decomposes the stored document, unchanged, the first time it is needed.
+# A client that opened the file before that holds revision 0 of the same content.
+WHOLE_DOCUMENT_OPERATIONS = frozenset({"replace", "restore"})
 
 
 class EntityNotFoundError(LookupError):
@@ -1292,16 +1294,25 @@ class EnzymeMLDAO:
         Used by the migration and as a lazy fallback for any file that predates
         the relational schema, so a document that was never re-saved still gets
         granular endpoints on first access.
+
+        Opening a document fires several requests at once, each finding no rows.
+        The lock on the file row lets one of them build; the others wait, then
+        use what it built.
         """
         result = await self.session.execute(
             select(
                 FileDataStoreModel.updated_annotation_state,
                 FileDataStoreModel.workspace_id,
-            ).where(FileDataStoreModel.id == file_id)
+            )
+            .where(FileDataStoreModel.id == file_id)
+            .with_for_update(of=FileDataStoreModel)
         )
         row = result.one_or_none()
         if row is None or not row[0]:
             return None
+        existing = await self.get_document(file_id)
+        if existing is not None:
+            return existing
 
         raw = row[0]
         try:

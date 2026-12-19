@@ -13,7 +13,8 @@ _city_reader = None
 _country_init_attempted = False
 _city_init_attempted = False
 
-_GEO_DB_DIR = Path(__file__).resolve().parent / "geo_db"
+# <repo root>/files/maxmind_db; not in git, see "GeoIP databases" in README.md.
+_GEO_DB_DIR = Path(__file__).resolve().parents[3] / "files" / "maxmind_db"
 
 # Sentinel returned when no client IP can be determined (not a bind address).
 _UNKNOWN_IP = "0.0.0.0"  # noqa: S104
@@ -53,8 +54,9 @@ def _load_country_reader():
                 break
         else:
             logger.warning(
-                "GeoLite2-Country.mmdb not found in any search path. "
+                "GeoLite2-Country.mmdb not found in {}. "
                 "Country lookups will be disabled.",
+                _GEO_DB_DIR,
             )
     except ImportError:
         logger.warning("geoip2 package not installed. Geo lookups disabled.")

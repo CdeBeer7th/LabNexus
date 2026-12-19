@@ -1968,6 +1968,16 @@ Linking a plate-reader file to a v2 document (`POST /api/files/spectrometer/{id}
 appends the file's URL (`{frontend_url}/api/files/spectrometer/{id}`) to the
 document's `references`, so the raw data travels with the exported document;
 deleting the last link to that file removes the entry again.
+`POST /api/files/enzymeml/{id}/spectrometer-links` links several files in one
+request, all or none. With `write_references: false` it leaves the document
+alone and returns the URLs, so the caller can add them in the same revision as
+the measurements.
+
+**Adding stored plate files.** *From plate files* on the canvas opens one dialog
+for one or many files already in the workspace: select them, then convert whole
+plates (species and calibration shared by all files, or a file's own) or assign
+chosen wells to species. Files already linked to the document, or whose readings
+differ from the rest, are pointed out first. The import is a single revision.
 
 **Data files inside the COMBINE archive.** An OMEX export
 (`POST /api/files/export/omex` with `file_format: "omex"`) bundles the

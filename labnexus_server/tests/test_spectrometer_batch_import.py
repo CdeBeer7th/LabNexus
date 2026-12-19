@@ -103,3 +103,118 @@ async def test_mismatch_is_refused_only_on_request(
 
     agreed = await _upload(client, ws, _NAD1, "NAD1.xlsx", reject_mismatch="true")
     assert agreed.status_code == 200, agreed.text
+
+
+async def _stored(client: AsyncClient, ws: str, path: Path) -> str:
+    response = await _upload(client, ws, path, path.name)
+    assert response.status_code == 200, response.text
+    return str(response.json()["file_id"])
+
+
+async def _document(client: AsyncClient, ws: str) -> str:
+    """Store an empty v2 document and return its id."""
+    response = await client.post(
+        f"/api/files/upload/enzymeml-json2?workspace_id={ws}&filename=doc.json",
+        json={"name": "doc", "version": "2.0"},
+    )
+    assert response.status_code == 200, response.text
+    return str(response.json()["new_id"])
+
+
+@pytest.mark.anyio
+async def test_batch_mapping_matches_single_and_isolates_failures(
+    client: AsyncClient, dbsession: AsyncSession
+) -> None:
+    ws = await _workspace(client, dbsession)
+    first, second = await _stored(client, ws, _NAD1), await _stored(client, ws, _NAD2)
+    missing = str(uuid4())
+    options = {"document_name": "plate"}
+
+    response = await client.post(
+        "/api/files/spectrometer/enzymeml",
+        json={
+            "files": [
+                {"spec_id": i, "request": options} for i in (first, missing, second)
+            ]
+        },
+    )
+    assert response.status_code == 200, response.text
+    one, none, two = response.json()["results"]
+    assert none["error"]["status"] == 404
+    assert "result" not in none
+    for entry, spec_id in ((one, first), (two, second)):
+        single = await client.post(
+            f"/api/files/spectrometer/{spec_id}/enzymeml", json=options
+        )
+        assert entry["spec_id"] == spec_id
+        assert entry["result"].keys() == single.json().keys()
+        assert entry["result"]["audit"] == single.json()["audit"]
+        assert entry["result"]["measurement_count"] > 0
+
+
+@pytest.mark.anyio
+async def test_batch_mapping_hides_other_users_files(
+    client: AsyncClient, dbsession: AsyncSession
+) -> None:
+    ws = await _workspace(client, dbsession)
+    spec_id = await _stored(client, ws, _NAD1)
+    await _workspace(client, dbsession)  # logs a second user in
+
+    response = await client.post(
+        "/api/files/spectrometer/enzymeml", json={"files": [{"spec_id": spec_id}]}
+    )
+    [entry] = response.json()["results"]
+    assert entry["error"]["status"] == 403
+    assert "result" not in entry
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("write_references", [True, False])
+async def test_batch_links_write_at_most_one_revision(
+    client: AsyncClient, dbsession: AsyncSession, write_references: bool
+) -> None:
+    ws = await _workspace(client, dbsession)
+    specs = [await _stored(client, ws, p) for p in (_NAD1, _NAD2)]
+    doc = await _document(client, ws)
+    # The first write to a new document also ingests it, as a revision of its own.
+    primed = await client.patch(
+        f"/api/enzymeml/{doc}/document", json={"description": "primed"}
+    )
+    assert primed.status_code == 200, primed.text
+    before = (await client.get(f"/api/enzymeml/{doc}/revision")).json()["revision"]
+
+    response = await client.post(
+        f"/api/files/enzymeml/{doc}/spectrometer-links",
+        json={
+            "links": [
+                {"spectrometer_file_id": s, "label": "Whole plate"} for s in specs
+            ],
+            "write_references": write_references,
+        },
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["created"] == 2
+    assert list(body["references"]) == specs
+
+    links = (await client.get(f"/api/files/enzymeml/{doc}/spectrometer-links")).json()
+    assert {link["spectrometer_file_id"] for link in links} == set(specs)
+    after = (await client.get(f"/api/enzymeml/{doc}/revision")).json()["revision"]
+    assert after - before == (1 if write_references else 0)
+
+
+@pytest.mark.anyio
+async def test_batch_links_are_refused_whole_without_access(
+    client: AsyncClient, dbsession: AsyncSession
+) -> None:
+    ws = await _workspace(client, dbsession)
+    foreign = await _stored(client, ws, _NAD1)
+    ws = await _workspace(client, dbsession)  # logs a second user in
+    own, doc = await _stored(client, ws, _NAD2), await _document(client, ws)
+
+    url = f"/api/files/enzymeml/{doc}/spectrometer-links"
+    response = await client.post(
+        url, json={"links": [{"spectrometer_file_id": s} for s in (own, foreign)]}
+    )
+    assert response.status_code == 403
+    assert (await client.get(url)).json() == []

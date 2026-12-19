@@ -79,6 +79,7 @@ from labnexus_server.web.api.rest.schema import (
     RawJsonDataResponse,
     SpectrometerModel,
     StatusResponse,
+    StoredFileResponse,
     ViewerCountResponse,
     WorkSpaceBlankDTO,
     WorkSpaceDeleteDTO,
@@ -699,12 +700,12 @@ async def upload_store_and_parse_enzymeml_json2(
     user: User = Depends(current_active_user),
     datastore_dao: DataStoreDAO = Depends(),
     workspace_dao: WorkSpaceDAO = Depends(),
-) -> StatusResponse:
+) -> StoredFileResponse:
     """
     Handles an EnzymeML document in JSON format.
 
     Accepts an EnzymeML v2 document as a JSON body, stores it in the database,
-    and returns a success message.
+    and returns the id it was stored under.
     """
     await require_workspace_access(workspace_id, user, workspace_dao, require_edit=True)
     if not filename.endswith(".json") and not filename.endswith(".jsonld"):
@@ -713,7 +714,7 @@ async def upload_store_and_parse_enzymeml_json2(
     json_string = await run_blocking(enzmldoc.model_dump_json)
     file_content = json_string.encode("utf-8")
 
-    await _store_new_enzymeml_file(
+    new_id = await _store_new_enzymeml_file(
         datastore_dao,
         name=filename,
         file_type="application/json",
@@ -725,7 +726,9 @@ async def upload_store_and_parse_enzymeml_json2(
         spec_type="EnzymeMLV2 JSON",
     )
 
-    return StatusResponse(detail="File uploaded successfully!")
+    return StoredFileResponse(
+        detail="File uploaded successfully!", new_id=str(new_id)
+    )
 
 
 @router.post("/files/convert/v1-to-v2")

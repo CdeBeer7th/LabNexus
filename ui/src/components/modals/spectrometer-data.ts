@@ -1,6 +1,6 @@
 // src/components/modals/spectrometer-data.ts
-// Non-component shared logic for the two plate-reader → EnzymeML modals
-// (SpectrometerLinkModal, SpectrometerCreateModal): the file-loading hook that
+// Non-component shared logic for the plate-reader → EnzymeML modals
+// (PlateImportModal, SpectrometerCreateModal): the file-loading hook that
 // derives wavelength groups + plate geometry, the links-audit data hook, and a
 // couple of small helpers/types. UI pieces live in ./spectrometer-shared.tsx.
 
@@ -40,6 +40,21 @@ export function numToRowLetter(n: number): string {
         rem = Math.floor((rem - 1) / 26);
     }
     return result;
+}
+
+/** Rows and columns a grid needs to show these wells. */
+export function plateSize(wells: Iterable<string>): { maxRow: number; maxCol: number } {
+    let maxRow = 1;
+    let maxCol = 1;
+    for (const loc of wells) {
+        const m = /^([A-Za-z]+)(\d+)$/.exec(loc);
+        if (!m) continue;
+        let row = 0;
+        for (const ch of m[1].toUpperCase()) row = row * 26 + (ch.charCodeAt(0) - 64);
+        maxRow = Math.max(maxRow, row);
+        maxCol = Math.max(maxCol, parseInt(m[2], 10));
+    }
+    return { maxRow, maxCol };
 }
 
 export interface SpectrometerFileState {
@@ -149,20 +164,7 @@ export function useSpectrometerFile(
 
     const wellSet = useMemo(() => new Set(wellInfo?.wells ?? []), [wellInfo]);
 
-    const { maxRow, maxCol } = useMemo(() => {
-        let r = 1;
-        let c = 1;
-        for (const loc of wellSet) {
-            const m = /^([A-Za-z]+)(\d+)$/.exec(loc);
-            if (!m) continue;
-            let rowNum = 0;
-            for (const ch of m[1].toUpperCase())
-                rowNum = rowNum * 26 + (ch.charCodeAt(0) - 64);
-            r = Math.max(r, rowNum);
-            c = Math.max(c, parseInt(m[2], 10));
-        }
-        return { maxRow: r, maxCol: c };
-    }, [wellSet]);
+    const { maxRow, maxCol } = useMemo(() => plateSize(wellSet), [wellSet]);
 
     const needsFilePicker = !specFileId && !spectrometerData;
 
@@ -192,21 +194,28 @@ export interface SpectrometerLinksState {
     deleteLink: (id: string) => Promise<void>;
 }
 
-export function useSpectrometerLinks(
-    specId: string,
-    open: boolean,
-): SpectrometerLinksState {
+/** The links of one data file, to any document. */
+export function useSpectrometerLinks(specId: string, open: boolean): SpectrometerLinksState {
+    return useLinks(open && specId ? `/api/files/spectrometer/${specId}/links` : null);
+}
+
+/** The links of one document, to any data file. */
+export function useDocumentLinks(omexId: string): SpectrometerLinksState {
+    return useLinks(omexId ? `/api/files/enzymeml/${omexId}/spectrometer-links` : null);
+}
+
+function useLinks(url: string | null): SpectrometerLinksState {
     const [links, setLinks] = useState<SpectrometerLink[]>([]);
     const [loadingLinks, setLoadingLinks] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
     const beginLoad = useLatestRequest();
     const fetchLinks = useCallback(async () => {
-        if (!specId) return;
+        if (!url) return;
         const isCurrent = beginLoad();
         setLoadingLinks(true);
         try {
-            const resp = await fetch(`/api/files/spectrometer/${specId}/links`, {
+            const resp = await fetch(url, {
                 credentials: "same-origin",
             });
             if (!resp.ok) throw new Error("Failed to load links");
@@ -217,12 +226,12 @@ export function useSpectrometerLinks(
         } finally {
             if (isCurrent()) setLoadingLinks(false);
         }
-    }, [specId, beginLoad]);
+    }, [url, beginLoad]);
 
     useEffect(() => {
         setLinks([]); // never list one file's links under another
-        if (open && specId) void fetchLinks();
-    }, [open, specId, fetchLinks]);
+        if (url) void fetchLinks();
+    }, [url, fetchLinks]);
 
     const deleteLink = useCallback(async (linkId: string) => {
         setDeletingId(linkId);

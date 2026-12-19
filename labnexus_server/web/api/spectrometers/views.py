@@ -341,15 +341,15 @@ def protocol_file_reference(file_id: UUID) -> str:
     return f"{str(settings.frontend_url).rstrip('/')}/api/files/opentrons/{file_id}"
 
 
-async def _sync_data_file_reference(
-    spec_id: UUID,
+async def _sync_data_file_references(
+    spec_ids: list[UUID],
     omex_file_id: UUID,
     enzymeml_dao: EnzymeMLDAO,
     user: User,
     *,
     present: bool,
 ) -> None:
-    """Add or remove the data-file reference on a linked EnzymeML document.
+    """Add or remove the data-file references on a linked EnzymeML document.
 
     Best effort: a document that has no relational rows yet, or a v1
     document (whose root has no ``references`` list), is left alone. A
@@ -361,11 +361,11 @@ async def _sync_data_file_reference(
         doc = await enzymeml_dao.get_document(omex_file_id)
         if doc is None or doc.source_version != "v2":
             return
-        ref = data_file_reference(spec_id)
+        refs = [data_file_reference(spec_id) for spec_id in spec_ids]
         if present:
             await enzymeml_dao.add_document_references(
                 omex_file_id,
-                [ref],
+                refs,
                 user_id=user.id,
                 user_label=user.display_name,
                 summary="Linked plate-reader data file",
@@ -373,7 +373,7 @@ async def _sync_data_file_reference(
         else:
             await enzymeml_dao.remove_document_references(
                 omex_file_id,
-                [ref, protocol_file_reference(spec_id)],
+                [*refs, *(protocol_file_reference(spec_id) for spec_id in spec_ids)],
                 user_id=user.id,
                 user_label=user.display_name,
                 summary="Unlinked data file",
@@ -417,8 +417,8 @@ async def create_spectrometer_link(
     # A v2 document lists the raw data files it was built from among its
     # root-level `references`, alongside publications and database links, so
     # the provenance travels with the exported document.
-    await _sync_data_file_reference(
-        spec_id, body.omex_file_id, enzymeml_dao, user, present=True
+    await _sync_data_file_references(
+        [spec_id], body.omex_file_id, enzymeml_dao, user, present=True
     )
     return JSONResponse(
         {
@@ -489,6 +489,65 @@ async def get_spectrometer_links_for_omex(
     )
 
 
+class BatchLinkItem(BaseModel):
+    """One spectrometer file to link, and which of its wells were used."""
+
+    spectrometer_file_id: UUID
+    well_mapping: str | None = None
+    group_index: int | None = None
+    label: str | None = None
+
+
+class BatchLinkRequest(BaseModel):
+    """Links to add to one document in a single request."""
+
+    links: list[BatchLinkItem] = Field(min_length=1, max_length=1000)
+    write_references: bool = True
+    """Set ``false`` when the caller writes the returned references into the
+    document itself, in the same revision as the measurements. Writing them
+    here as well would be a second revision: undo would no longer revert the
+    import in one step, and a save already on its way would be refused as
+    based on an old revision."""
+
+
+@router.post(
+    "/files/enzymeml/{omex_id}/spectrometer-links", response_class=JSONResponse
+)
+async def create_spectrometer_links_for_omex(
+    omex_id: UUID,
+    body: BatchLinkRequest,
+    user: User = Depends(current_active_user),
+    datastore_dao: DataStoreDAO = Depends(),
+    workspace_dao: WorkSpaceDAO = Depends(),
+    enzymeml_dao: EnzymeMLDAO = Depends(),
+) -> JSONResponse:
+    """Link several spectrometer files to one document: all of them or none.
+
+    Replies with the reference each file has in a v2 document.
+    """
+    await require_file_access(
+        omex_id, user, datastore_dao, workspace_dao, require_edit=True
+    )
+    spec_ids = list(dict.fromkeys(item.spectrometer_file_id for item in body.links))
+    for spec_id in spec_ids:
+        await require_file_access(
+            spec_id, user, datastore_dao, workspace_dao, require_edit=True
+        )
+    links = await datastore_dao.create_spectrometer_links(
+        omex_id, [item.model_dump() for item in body.links]
+    )
+    if body.write_references:
+        await _sync_data_file_references(
+            spec_ids, omex_id, enzymeml_dao, user, present=True
+        )
+    return JSONResponse(
+        {
+            "created": len(links),
+            "references": {str(i): data_file_reference(i) for i in spec_ids},
+        }
+    )
+
+
 @router.delete("/files/spectrometer-link/{link_id}", status_code=204)
 async def delete_spectrometer_link(
     link_id: UUID,
@@ -510,7 +569,7 @@ async def delete_spectrometer_link(
     # Drop the data-file reference only when no other link to this file remains.
     remaining = await datastore_dao.get_spectrometer_links_for_spec(spec_id)
     if not any(other.omex_file_id == omex_id for other in remaining):
-        await _sync_data_file_reference(
-            spec_id, omex_id, enzymeml_dao, user, present=False
+        await _sync_data_file_references(
+            [spec_id], omex_id, enzymeml_dao, user, present=False
         )
     logger.info(f"Spectrometer link {link_id} deleted")

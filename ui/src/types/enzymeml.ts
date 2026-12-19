@@ -22,7 +22,7 @@ export type ModalName =
     | "smallMolecule"
     | "creators"
     | "plate"
-    | "spectrometerLink"
+    | "plateImport"
     | "spectrometerLinksForDoc"
     | "file"
     | "reset"
@@ -37,7 +37,6 @@ export type ModalName =
     | "documentHistory"
     | "editDocument"
     | "kineticFit"
-    | "plateToEnzymeML"
     | "opentronsProtocol"
     | null;
 

@@ -5,6 +5,8 @@
 //
 //   POST /api/files/spectrometer/duplicates      what a batch would duplicate
 //   POST /api/files/spectrometer/{id}/enzymeml   plate-reader file → EnzymeML v2 + audit
+//   POST /api/files/spectrometer/enzymeml        the same for several files
+//   POST /api/files/enzymeml/{id}/spectrometer-links   link several files to a document
 //   POST /api/files/enzymeml/{id}/fit            global kinetic fit (optionally persisted)
 //
 // Errors surface as `EnzymeMLApiError`, so callers can branch on `isConflict`
@@ -222,6 +224,65 @@ export function mapSpectrometerToEnzymeML(specId: string, request: MapRequest = 
         `/api/files/spectrometer/${encodeURIComponent(specId)}/enzymeml`,
         request,
     );
+}
+
+/** A mapped file, or why the server refused it. */
+export type FileMapping = { result: MapResponse; error?: undefined } | { result?: undefined; error: string };
+
+/** The server's cap on files per mapping request. */
+const MAP_BATCH = 10;
+
+/**
+ * Map several stored files, as `mapSpectrometerToEnzymeML` does one. A refused
+ * file has an `error`; a failed request fails the files it carried.
+ */
+export async function mapSpectrometerFiles(
+    files: { specId: string; request: MapRequest }[],
+): Promise<Map<string, FileMapping>> {
+    const out = new Map<string, FileMapping>();
+    for (let i = 0; i < files.length; i += MAP_BATCH) {
+        const batch = files.slice(i, i + MAP_BATCH);
+        try {
+            const { results } = await postJson<{
+                results: { spec_id: string; result?: MapResponse; error?: { status: number; detail: string } }[];
+            }>("/api/files/spectrometer/enzymeml", {
+                files: batch.map((f) => ({ spec_id: f.specId, request: f.request })),
+            });
+            for (const r of results)
+                out.set(
+                    r.spec_id,
+                    r.result ? { result: r.result } : { error: r.error?.detail ?? "Could not read this file." },
+                );
+        } catch (err) {
+            const error = err instanceof Error ? err.message : "Could not read this file.";
+            for (const f of batch) out.set(f.specId, { error });
+        }
+    }
+    return out;
+}
+
+export interface SpectrometerLinkInput {
+    spectrometer_file_id: string;
+    well_mapping?: string | null;
+    group_index?: number | null;
+    label?: string | null;
+}
+
+/**
+ * Link files to a document, all or none. Resolves to the references they have
+ * in a v2 document; unless `writeReferences`, the caller adds those itself, in
+ * the same edit as the measurements.
+ */
+export async function linkSpectrometerFiles(
+    omexId: string,
+    links: SpectrometerLinkInput[],
+    writeReferences: boolean,
+): Promise<string[]> {
+    const { references } = await postJson<{ references: Record<string, string> }>(
+        `/api/files/enzymeml/${encodeURIComponent(omexId)}/spectrometer-links`,
+        { links, write_references: writeReferences },
+    );
+    return Object.values(references);
 }
 
 /** Fit a stored v2 document's parameters to all of its measurements at once. */

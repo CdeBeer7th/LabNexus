@@ -1,6 +1,7 @@
 import json
 import uuid
 from datetime import datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import Depends
@@ -291,6 +292,29 @@ class DataStoreDAO:
         self.session.add(link)
         await self.session.commit()  # before the reply: clients refetch at once
         return link
+
+    async def create_spectrometer_links(
+        self,
+        omex_file_id: UUID,
+        links: list[dict[str, Any]],
+    ) -> list[SpectrometerMeasurementLink]:
+        """Link several spectrometer files to one document, all or none.
+
+        :param omex_file_id: the document.
+        :param links: per link ``spectrometer_file_id``, ``well_mapping``,
+            ``group_index`` and ``label``.
+        :return: the stored links.
+        """
+        created_at = str(datetime.now())
+        rows = [
+            SpectrometerMeasurementLink(
+                id=uuid4(), omex_file_id=omex_file_id, created_at=created_at, **link
+            )
+            for link in links
+        ]
+        self.session.add_all(rows)
+        await self.session.commit()  # before the reply: clients refetch at once
+        return rows
 
     async def get_spectrometer_links_for_spec(
         self,

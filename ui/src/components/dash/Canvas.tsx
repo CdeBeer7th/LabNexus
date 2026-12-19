@@ -50,19 +50,6 @@ const ENZYMEML_TYPES = new Set([
     "EnzymeMLV1 JSON",
 ]);
 
-// Mirrors labnexus_server/web/api/spectrometers/schema.py's SpectrometerModel
-// enum values (file.type == spec_type for a spectrometer upload).
-const SPECTROMETER_TYPES = new Set([
-    "ThermoFischer Multiskan SkyHigh",
-    "BMG Labtech SPECTROStar Nano",
-    "Tecan Spark",
-    "Tecan Spark (SparkControl)",
-    "Tecan Magellan",
-    "Molecular Devices SpectraMax 190",
-    "Agilent Biotek Epoch 2",
-    "ThermoFischer Multiskan Spectrum 1500",
-]);
-
 const Canvas = () => {
     const { workspaceId, fileId } = useParams();
     const navigate = useNavigate();
@@ -263,22 +250,14 @@ const Canvas = () => {
         modal.openModal("documentHistory");
     }, [modal]);
 
-    // "Create Measurements from file" needs the wells → auto-created-measurements
-    // flow (species/measurement picker, batch-create), not the per-species
-    // replicate importer PlateModal provides — that one expects a measurement
-    // and species to already be selected, which this entry point doesn't have.
-    const handleCreateMeasurementsFromFile = useCallback(() => {
-        modal.openModal("spectrometerLink");
+    // Whole plates or chosen wells of one or more stored files, as new
+    // measurements. PlateModal is the per-species replicate importer.
+    const handleAddFromPlateFiles = useCallback(() => {
+        modal.openModal("plateImport");
     }, [modal]);
 
     const handleManagePlateLinks = useCallback(() => {
         modal.openModal("spectrometerLinksForDoc");
-    }, [modal]);
-
-    // Server-side plate mapping (whole plate, audited) — complements the
-    // client-side well picker above.
-    const handleConvertPlateOnServer = useCallback(() => {
-        modal.openModal("plateToEnzymeML");
     }, [modal]);
 
     const handleAddFromProtocol = useCallback(() => {
@@ -311,8 +290,17 @@ const Canvas = () => {
     const dataFiles = useMemo(() => {
         if (!activeWs) return [];
         return (
-            activeWs.files?.filter((file) => SPECTROMETER_TYPES.has(file.type ?? "")) ??
-            []
+            // Whatever the reader: a list of instruments here would hide the
+            // files of every parser added since.
+            activeWs.files?.filter(
+                (file) =>
+                    file.is_structured &&
+                    !file.is_enzymeml &&
+                    !ENZYMEML_TYPES.has(file.type ?? "") &&
+                    !isOpentronsFile(file),
+            ) ?? []
+        ).sort((a, b) =>
+            (a.file_name ?? "").localeCompare(b.file_name ?? "", undefined, { numeric: true }),
         );
     }, [activeWs]);
 
@@ -365,9 +353,8 @@ const Canvas = () => {
                     handleNewReactant={reactantHandlers.handleNewReactant}
                     handleEditReactant={reactantHandlers.handleEditReactant}
                     openImportPlateReplicatesModal={plateHandlers.onOpenPlateModal}
-                    onCreateMeasurementsFromFile={handleCreateMeasurementsFromFile}
+                    onAddFromPlateFiles={handleAddFromPlateFiles}
                     onManagePlateLinks={handleManagePlateLinks}
-                    onConvertPlateOnServer={handleConvertPlateOnServer}
                     onAddFromProtocol={handleAddFromProtocol}
                     onFitKinetics={handleFitKinetics}
                     handleDeleteSpeciesModal={speciesHandlers.handleDeleteSpeciesModal}
@@ -451,8 +438,6 @@ const Canvas = () => {
                 protocolFiles={protocolFiles}
                 sourceVersion={sourceVersion}
                 selectedOmexId={selectedOmexId}
-                activeWorkspaceId={active_workspace}
-                setOmexData={setDoc}
             />
 
             <ValidationWarningsDrawer

@@ -1,6 +1,6 @@
 // src/components/modals/spectrometer-shared.tsx
-// Shared UI components for the two plate-reader → EnzymeML modals
-// (SpectrometerLinkModal, SpectrometerCreateModal): the plate-map grid, the
+// Shared UI components for the plate-reader → EnzymeML modals
+// (PlateImportModal, SpectrometerCreateModal): the plate-map grid, the
 // wavelength selector, the file picker, the loading row, and the "existing
 // links" audit list. Non-component logic (hooks, helpers, types) lives in
 // ./spectrometer-data.ts.
@@ -266,13 +266,14 @@ export function LoadingPlateRow() {
 export function LinksAudit({
     links,
     loadingLinks,
-    getFileName,
+    nameLink,
     onDelete,
     deletingId,
 }: {
     links: SpectrometerLink[];
     loadingLinks: boolean;
-    getFileName: (fileId: string) => string;
+    /** Name of what the link leads to: the document, or the data file. */
+    nameLink: (link: SpectrometerLink) => string;
     onDelete: (id: string) => void;
     deletingId: string | null;
 }) {
@@ -297,7 +298,7 @@ export function LinksAudit({
                         >
                             <div className="min-w-0">
                                 <p className="text-xs font-medium truncate">
-                                    {getFileName(lnk.omex_file_id)}
+                                    {nameLink(lnk)}
                                 </p>
                                 {lnk.label && (
                                     <p className="text-xs text-muted-foreground">

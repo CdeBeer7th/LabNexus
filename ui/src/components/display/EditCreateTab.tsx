@@ -21,7 +21,7 @@ import {
     TriangleAlert,
     RotateCcw,
     ChevronDown,
-    type LucideIcon, PencilLine, Clock, ScanSearch, FlaskConical } from "lucide-react";
+    type LucideIcon, PencilLine, Clock, FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 import {
     CanvasSectionNav,
@@ -442,9 +442,8 @@ const EditCreateTab = memo(
         handleDeriveSpeciesSeries,
         handleSaveAnalysisParameter,
         openImportPlateReplicatesModal,
-        onCreateMeasurementsFromFile,
+        onAddFromPlateFiles,
         onManagePlateLinks,
-        onConvertPlateOnServer,
         onAddFromProtocol,
         onFitKinetics,
         handleDeleteSpeciesModal,
@@ -1100,33 +1099,12 @@ const EditCreateTab = memo(
                                                             variant="outline"
                                                             size="xs"
                                                             className="h-7 gap-1.5 px-2"
-                                                            onClick={onCreateMeasurementsFromFile}
+                                                            onClick={onAddFromPlateFiles}
                                                             disabled={!canEdit}
                                                         >
                                                             <FileSpreadsheet className="size-3.5" />
-                                                            From plate file
+                                                            From plate files
                                                         </Button>
-                                                        {!isV1 && onConvertPlateOnServer && (
-                                                            <TooltipProvider>
-                                                                <Tooltip>
-                                                                    <TooltipTrigger asChild>
-                                                                        <Button
-                                                                            variant="outline"
-                                                                            size="xs"
-                                                                            className="h-7 gap-1.5 px-2"
-                                                                            onClick={onConvertPlateOnServer}
-                                                                            disabled={!canEdit}
-                                                                        >
-                                                                            <ScanSearch className="size-3.5" />
-                                                                            Convert whole plate
-                                                                        </Button>
-                                                                    </TooltipTrigger>
-                                                                    <TooltipContent>
-                                                                        Map every well on the server, with species binding, calibration and a curation audit
-                                                                    </TooltipContent>
-                                                                </Tooltip>
-                                                            </TooltipProvider>
-                                                        )}
                                                         {!isV1 && onAddFromProtocol && (
                                                             <Button
                                                                 variant="outline"

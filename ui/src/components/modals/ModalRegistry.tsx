@@ -12,7 +12,7 @@ import type { ModalManager } from "@/hooks/use-modal-manager";
 import ConfirmDestructiveModal from "./ConfirmDestructiveModal";
 import FileModal from "./FileModal";
 import PlateModal from "./PlateModal";
-import SpectrometerLinkModal from "./SpectrometerLinkModal";
+import { PlateImportForOpenDocument } from "./PlateImportModal";
 import SpectrometerLinksForDocModal from "./SpectrometerLinksForDocModal";
 import EditReactionModal from "./EditReactionModal";
 import EditEquationModal from "./EditEquationModal";
@@ -21,7 +21,6 @@ import DocumentHistoryModal from "./DocumentHistoryModal";
 import EditDocumentModal from "./EditDocumentModal";
 import WarningModal from "./WarningModal";
 import KineticFitModal from "./KineticFitModal";
-import PlateToEnzymeMLModal from "./PlateToEnzymeMLModal";
 import OpentronsProtocolModal from "./OpentronsProtocolModal";
 import { ModalPresence } from "./ModalPresence";
 import type {
@@ -120,20 +119,8 @@ interface ModalRegistryProps {
     /** Opentrons protocols in the active workspace. */
     protocolFiles: Workspace["files"];
     sourceVersion: "v1" | "v2";
-    /** Current open document id — link target for "Create measurements from file". */
+    /** Current open document id — used to find its plate-reader links. */
     selectedOmexId?: string | null;
-    /** Active workspace — scopes the plate-file list and new-doc creation. */
-    activeWorkspaceId?: string | null;
-    /**
-     * Live OmexContext updater for the currently-open document — threaded to
-     * SpectrometerLinkModal so linking wells into `selectedOmexId` updates the
-     * doc Canvas already has in memory (and therefore MeasurementPanel)
-     * immediately, instead of only persisting to the backend.
-     */
-    // SpectrometerLinkModal's own doc type (its internal, already-adapted
-    // `AnyDoc`) doesn't line up with this file's raw v1/v2 `omexData` prop
-    // type — same cross-boundary `any` used for `reactionHandlers` above.
-    setOmexData?: (updater: (prev: any) => any) => void;
 }
 
 const ModalRegistry: React.FC<ModalRegistryProps> = ({
@@ -157,8 +144,6 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
     protocolFiles,
     sourceVersion,
     selectedOmexId,
-    activeWorkspaceId,
-    setOmexData,
 }) => {
     const measurements = omexData.measurements;
     const { selectedMeasurementKey } = measurementHandlers;
@@ -413,15 +398,11 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                     />
                 );
 
-            case "spectrometerLink":
+            case "plateImport":
                 return (
-                    <SpectrometerLinkModal
-                        open
+                    <PlateImportForOpenDocument
                         onClose={modal.closeModal}
-                        fileOptions={dataFiles || EMPTY_ARRAY}
-                        fixedTargetOmexId={selectedOmexId ?? undefined}
-                        workspaceId={activeWorkspaceId}
-                        onOmexDataChange={setOmexData}
+                        files={dataFiles || EMPTY_ARRAY}
                     />
                 );
 
@@ -643,16 +624,6 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                         isOpen
                         modalid="kinetic-fit-modal"
                         closeModal={modal.closeModal}
-                    />
-                );
-
-            case "plateToEnzymeML":
-                return (
-                    <PlateToEnzymeMLModal
-                        isOpen
-                        modalid="plate-to-enzymeml-modal"
-                        closeModal={modal.closeModal}
-                        fileOptions={dataFiles || EMPTY_ARRAY}
                     />
                 );
 

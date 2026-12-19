@@ -134,6 +134,9 @@ const WS_SAVE_DEBOUNCE_MS = 250;
 const REST_SAVE_DEBOUNCE_MS = 800;
 /** A socket write not acknowledged within this long is treated as lost. */
 const ACK_TIMEOUT_MS = 15_000;
+/** The server closes the socket on a frame over 16 MiB; larger saves (many
+ *  plates at once) go over REST instead. */
+const MAX_FRAME_CHARS = 8_000_000;
 /** Consecutive refusals after which the editor stops re-sending on its own. */
 const MAX_REJECT_STREAK = 3;
 
@@ -661,15 +664,17 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             const base = knownRevisionRef.current;
             const wire = operations && orderOperations(operations).map(toWireOperation);
             const socket = socketRef.current;
-            if (socket && socket.readyState === WebSocket.OPEN) {
+            const frame =
+                socket?.readyState === WebSocket.OPEN
+                    ? JSON.stringify(
+                          wire
+                              ? { type: "ops", client_seq: seq, base_revision: base, operations: wire }
+                              : { type: "replace", client_seq: seq, base_revision: base, document: current },
+                      )
+                    : null;
+            if (socket && frame !== null && frame.length <= MAX_FRAME_CHARS) {
                 inflightRef.current = { seq, fileId, sent: current, base, transport: "ws" };
-                socket.send(
-                    JSON.stringify(
-                        wire
-                            ? { type: "ops", client_seq: seq, base_revision: base, operations: wire }
-                            : { type: "replace", client_seq: seq, base_revision: base, document: current },
-                    ),
-                );
+                socket.send(frame);
                 ackTimerRef.current = setTimeout(() => onLost(seq), ACK_TIMEOUT_MS);
                 return;
             }

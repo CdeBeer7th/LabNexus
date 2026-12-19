@@ -1,8 +1,8 @@
 // src/components/modals/SpectrometerCreateModal.tsx
 //
-// Creates a brand-new EnzymeML document seeded from a plate-reader file. This
-// was formerly the "New document" tab of SpectrometerLinkModal; it now stands
-// alone so that modal can be a focused, link-only flow.
+// Creates a brand-new EnzymeML document seeded from chosen wells of a
+// plate-reader file. Adding plate data to an existing document is
+// PlateImportModal.
 //
 // The species is a disabled "Plate species" placeholder (type chosen by the
 // user) meant to be edited later; scientist, container, temperature and the
@@ -357,7 +357,7 @@ const SpectrometerCreateModal: React.FC<Props> = ({
                 <LinksAudit
                     links={links}
                     loadingLinks={loadingLinks}
-                    getFileName={getFileName}
+                    nameLink={(link) => getFileName(link.omex_file_id)}
                     onDelete={deleteLink}
                     deletingId={deletingId}
                 />

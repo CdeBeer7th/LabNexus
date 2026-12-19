@@ -12,7 +12,7 @@ import {
     Trash2,
     X,
 } from "lucide-react";
-import SpectrometerLinkModal from "@/components/modals/SpectrometerLinkModal";
+import PlateImportModal from "@/components/modals/PlateImportModal";
 import SpectrometerCreateModal from "@/components/modals/SpectrometerCreateModal";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -678,6 +678,10 @@ const SpectrometerSummary: React.FC<Props> = ({
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [showLinkModal, setShowLinkModal] = useState(false);
     const [showCreateModal, setShowCreateModal] = useState(false);
+    const plateFile = useMemo(
+        () => [{ id: file_id, file_name: metadata.file.file_name ?? undefined }],
+        [file_id, metadata.file.file_name],
+    );
 
     // ─ Derived plate geometry (uses live editable state) ─
     const rowLabels = useMemo(
@@ -1877,9 +1881,9 @@ const SpectrometerSummary: React.FC<Props> = ({
                 </div>
             </div>
 
-            <SpectrometerLinkModal
-                specFileId={file_id}
-                spectrometerData={data}
+            <PlateImportModal
+                files={plateFile}
+                preloaded={data}
                 workspaceId={workspaceId}
                 open={showLinkModal}
                 onClose={() => setShowLinkModal(false)}

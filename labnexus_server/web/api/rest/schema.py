@@ -12,6 +12,10 @@ class StatusResponse(BaseModel):
     detail: str
 
 
+class StoredFileResponse(StatusResponse):
+    new_id: str
+
+
 class NewFileResponse(BaseModel):
     status: str
     new_id: str

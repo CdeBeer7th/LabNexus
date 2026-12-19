@@ -14,6 +14,7 @@
     "check:convert": "node --experimental-strip-types scripts/v1-to-v2-check.mts",
     "check:validation": "node --experimental-strip-types scripts/validation-scheduler-check.mts",
     "check:batch": "node --experimental-strip-types scripts/batch-import-check.mts",
+    "check:plates": "node --experimental-strip-types scripts/plate-import-check.mts",
     "preview": "vite preview"
   },
   "dependencies": {

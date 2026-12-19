@@ -27,7 +27,7 @@ import { checkSpectrometerDuplicates, InstrumentMismatchError } from "@/utils/ki
 import { EMPTY_SELECTION, keepListed, selectAll, type ListSelection } from "@/utils/list-selection";
 import { findClashes, sha256Hex, type Clash } from "@/utils/upload-clashes";
 import { UploadClashReview } from "./UploadClashReview";
-import { UploadSelectionList } from "./UploadSelectionList";
+import { FileSelectionList } from "./FileSelectionList";
 
 export type UploadHandler = (formData: FormData) => void | Promise<unknown>;
 
@@ -664,7 +664,8 @@ export const SpectrophotometricUpload = ({
             )}
             {staged.length > 0 && !review && !running && (
                 <>
-                    <UploadSelectionList
+                    <FileSelectionList
+                        label="Files to import"
                         files={staged.map(({ id, file, folder }) => ({
                             id,
                             name: file.name,

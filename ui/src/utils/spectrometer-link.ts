@@ -40,6 +40,8 @@ export interface SpectrometerNaming {
     byWellWavelength: boolean;
     /** Wavelength token, e.g. "420nm". */
     wavelengthToken: string;
+    /** Put first when wells of several files are added, e.g. NAD1_A2_420nm_m1. */
+    file?: string;
 }
 
 export interface SpectrometerLinkArgs {
@@ -62,7 +64,7 @@ function autoMeasurementName(
     naming: SpectrometerNaming | undefined,
 ): string {
     if (naming?.byWellWavelength) {
-        return `${location}_${naming.wavelengthToken}_${id}`;
+        return `${naming.file ? `${naming.file}_` : ""}${location}_${naming.wavelengthToken}_${id}`;
     }
     return `${namePrefix} ${location}`;
 }
@@ -243,7 +245,7 @@ export function linkSpectrometerWellsV1(
     } else {
         const m = newMeasurementV1(measurements, group, target.namePrefix);
         if (naming?.byWellWavelength) {
-            m.name = `${naming.wavelengthToken}_${m.id}`;
+            m.name = `${naming.file ? `${naming.file}_` : ""}${naming.wavelengthToken}_${m.id}`;
         }
         const entry = ensureSpeciesEntryV1(m.species_dict[dictKey], speciesId, m.id, group);
         const existingIds = new Set<string>();

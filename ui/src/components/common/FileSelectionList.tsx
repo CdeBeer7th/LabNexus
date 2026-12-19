@@ -17,17 +17,21 @@ export interface SelectableFile {
     name: string;
     /** Folder the file was dropped from, if any. */
     folder?: string;
-    size: number;
+    size?: number;
+    /** Shown at the end of the row. */
+    note?: string;
     /** Why this file cannot be imported now; it is listed but not selectable. */
     blocked?: string;
 }
 
-interface UploadSelectionListProps {
+interface FileSelectionListProps {
+    /** What the list is, for screen readers. */
+    label: string;
     files: SelectableFile[];
     selection: ListSelection;
     onSelectionChange: Dispatch<SetStateAction<ListSelection>>;
-    /** Take files off the list. */
-    onRemove: (ids: string[]) => void;
+    /** Take files off the list; without it the list is fixed. */
+    onRemove?: (ids: string[]) => void;
     /** Enter on the list. */
     onConfirm: () => void;
     disabled?: boolean;
@@ -46,19 +50,20 @@ const Key = ({ children }: { children: string }) => (
 );
 
 /**
- * The files waiting to be imported, selected as in a file manager: click,
+ * Files to pick from, selected as in a file manager: click,
  * Ctrl/Cmd+click, Shift+click, drag across rows, and the keyboard equivalents.
  * The listbox holds focus itself and points at the active row, so screen
  * readers follow the keyboard.
  */
-export function UploadSelectionList({
+export function FileSelectionList({
+    label,
     files,
     selection,
     onSelectionChange,
     onRemove,
     onConfirm,
     disabled = false,
-}: UploadSelectionListProps) {
+}: FileSelectionListProps) {
     const baseId = useId();
     const listRef = useRef<HTMLUListElement>(null);
     /** Set while the button is down on a row; tells what dragging does. */
@@ -135,7 +140,7 @@ export function UploadSelectionList({
                 break;
             case "Delete":
             case "Backspace":
-                if (selectedIds.length > 0) onRemove(selectedIds);
+                if (selectedIds.length > 0) onRemove?.(selectedIds);
                 break;
             case "Enter":
                 if (selectedIds.length > 0) onConfirm();
@@ -175,30 +180,34 @@ export function UploadSelectionList({
                 >
                     Select none
                 </Button>
-                <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    disabled={disabled || selectedIds.length === 0}
-                    onClick={() => onRemove(selectedIds)}
-                >
-                    Remove selected
-                </Button>
-                <Button
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    disabled={disabled}
-                    onClick={() => onRemove(files.map((f) => f.id))}
-                >
-                    Clear list
-                </Button>
+                {onRemove && (
+                    <>
+                        <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            disabled={disabled || selectedIds.length === 0}
+                            onClick={() => onRemove(selectedIds)}
+                        >
+                            Remove selected
+                        </Button>
+                        <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            disabled={disabled}
+                            onClick={() => onRemove(files.map((f) => f.id))}
+                        >
+                            Clear list
+                        </Button>
+                    </>
+                )}
             </div>
             <ul
                 ref={listRef}
                 role="listbox"
                 aria-multiselectable
-                aria-label="Files to import"
+                aria-label={label}
                 aria-disabled={disabled}
                 aria-activedescendant={activeIndex >= 0 ? `${baseId}-${activeIndex}` : undefined}
                 tabIndex={0}
@@ -254,7 +263,10 @@ export function UploadSelectionList({
                                 {file.name}
                             </span>
                             <span className="text-subtle-foreground shrink-0 text-xs">
-                                {file.blocked ?? formatSize(file.size)}
+                                {file.blocked ??
+                                    [file.note, file.size === undefined ? null : formatSize(file.size)]
+                                        .filter(Boolean)
+                                        .join(" · ")}
                             </span>
                         </li>
                     );

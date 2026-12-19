@@ -1,6 +1,6 @@
 """Endpoints that turn instrument data into kinetics.
 
-Three routes, one per gap this closes:
+Four routes:
 
 ``POST /files/spectrometer/sniff``
     Identify the instrument from a file's content. The upload route takes the
@@ -11,6 +11,10 @@ Three routes, one per gap this closes:
     Convert a stored plate-reader file into EnzymeML v2 measurements. This is
     the conversion the platform was missing: uploads were parsed, stored and
     linked to a document, but the well series never entered it.
+
+``POST /files/spectrometer/enzymeml``
+    The same conversion for several stored files in one request, with a result
+    or an error per file.
 
 ``POST /files/enzymeml/{omex_id}/fit``
     Fit the document's parameters to all of its measurements at once and,
@@ -240,6 +244,62 @@ async def spectrometer_to_enzymeml(
     written into the linked EnzymeML document, because the mapping needs
     curation a plate reader cannot supply. Always read ``requires_curation``.
     """
+    payload = await _map_stored_file(
+        spec_id, body or MapRequest(), user, datastore_dao, workspace_dao
+    )
+    return JSONResponse(payload)
+
+
+class BatchMapItem(BaseModel):
+    """One stored file of a batch, with its own mapping options."""
+
+    spec_id: UUID
+    request: MapRequest = Field(default_factory=MapRequest)
+
+
+class BatchMapRequest(BaseModel):
+    """Several stored files to map in one request.
+
+    The cap keeps a reply of full plates to a few megabytes; clients split a
+    longer selection over several requests.
+    """
+
+    files: list[BatchMapItem] = Field(min_length=1, max_length=10)
+
+
+@router.post("/files/spectrometer/enzymeml", response_class=JSONResponse)
+async def spectrometers_to_enzymeml(
+    body: BatchMapRequest,
+    user: User = Depends(current_active_user),
+    datastore_dao: DataStoreDAO = Depends(),
+    workspace_dao: WorkSpaceDAO = Depends(),
+) -> JSONResponse:
+    """Map several stored files, each exactly as the single-file route does.
+
+    A file that cannot be mapped is reported in its own entry (``error`` with
+    the single route's status and detail) and does not fail the others.
+    """
+    results: list[dict[str, Any]] = []
+    for item in body.files:
+        entry: dict[str, Any] = {"spec_id": str(item.spec_id)}
+        try:
+            entry["result"] = await _map_stored_file(
+                item.spec_id, item.request, user, datastore_dao, workspace_dao
+            )
+        except HTTPException as exc:
+            entry["error"] = {"status": exc.status_code, "detail": str(exc.detail)}
+        results.append(entry)
+    return JSONResponse({"results": results})
+
+
+async def _map_stored_file(
+    spec_id: UUID,
+    options: MapRequest,
+    user: User,
+    datastore_dao: DataStoreDAO,
+    workspace_dao: WorkSpaceDAO,
+) -> dict[str, Any]:
+    """Map one stored file the user may read; refusals are HTTP errors."""
     await require_file_access(
         spec_id, user, datastore_dao, workspace_dao, require_edit=False
     )
@@ -259,7 +319,6 @@ async def spectrometer_to_enzymeml(
             detail="Stored structured data could not be read as a parser output.",
         ) from exc
 
-    options = body or MapRequest()
     species_map: dict[str, str] = {}
     calibrations: dict[str, Calibration] = {}
     for binding in options.bindings:
@@ -352,7 +411,7 @@ async def spectrometer_to_enzymeml(
     }
     if options.include_document:
         payload["document"] = result.document
-    return JSONResponse(_json_safe(payload))
+    return _json_safe(payload)
 
 
 # ── Kinetic fitting ──────────────────────────────────────────────────────────

@@ -122,7 +122,7 @@ the submodule further.
 > **GeoIP databases are not included.** MaxMind's licence does not let this
 > repository redistribute them. To enable country lookups, download
 > `GeoLite2-Country.mmdb` and `GeoLite2-City.mmdb` from MaxMind into
-> `labnexus_server/web/middleware/geo_db/` before building. Without them the
+> `files/maxmind_db/` before building. Without them the
 > server runs with geo lookups disabled.
 
 ### 2. Create your environment file

@@ -30,20 +30,25 @@ import OmexShellProvider, { OmexDataProvider } from "./contexts/OmexContext";
 import { ThemeProvider } from "./components/theme-provider";
 import { WorkspacesProvider } from "./contexts/WorkspacesContext";
 import { BiochemBgProvider } from "./contexts/BiochemBgContext";
+import { pages, prefetchCurrentPage } from "./lib/route-prefetch";
 
-const Canvas = lazy(() => import("./components/dash/Canvas"));
-const ImportPage = lazy(() => import("./components/dash/ImportPage"));
-const ExportPage = lazy(() => import("./components/dash/ExportPage"));
-const ConvertPage = lazy(() => import("./components/dash/ConvertPage"));
-const AnalysisPage = lazy(() => import("./components/analysis/AnalysisPage"));
-const SettingsPage = lazy(() => import("./components/auth/SettingsPage"));
-const AdminPage = lazy(() => import("./components/auth/AdminPage"));
-const ManageFiles = lazy(() => import("./components/myfiles/ManageFiles"));
-const MessagesPage = lazy(() => import("./components/messaging/MessagesPage"));
-const PyProbe = lazy(() => import("./components/display/PyProbe"));
-const Refs = lazy(() => import("./components/display/Refs"));
-const DocsPage = lazy(() => import("./components/display/DocsPage"));
+const {
+    canvas: Canvas,
+    import: ImportPage,
+    export: ExportPage,
+    convert: ConvertPage,
+    analysis: AnalysisPage,
+    settings: SettingsPage,
+    admin: AdminPage,
+    myfiles: ManageFiles,
+    messages: MessagesPage,
+    prober: PyProbe,
+    refs: Refs,
+    docs: DocsPage,
+} = pages;
 const EulaPage = lazy(() => import("./components/display/EulaPage"));
+
+prefetchCurrentPage();
 
 const RouteFallback = () => (
     <div className="flex h-48 items-center justify-center">

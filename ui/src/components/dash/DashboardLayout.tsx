@@ -8,6 +8,7 @@ import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { BiochemBg } from "@/components/BiochemBg";
 import { useBiochemBg } from "@/contexts/BiochemBgContext";
 import { MessagingProvider } from "@/contexts/MessagingContext";
+import { prefetchDashboardWhenIdle } from "@/lib/route-prefetch";
 import { cn } from "@/lib/utils";
 
 const DashboardShell: React.FC = () => {
@@ -118,6 +119,8 @@ const DashboardShell: React.FC = () => {
             });
         }
     }, [active_workspace, hasFiles, isViewOnly, location.pathname, navigate]);
+
+    useEffect(() => prefetchDashboardWhenIdle(), []);
 
     const { bgVariant } = useBiochemBg();
 

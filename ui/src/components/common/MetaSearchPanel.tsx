@@ -6,7 +6,6 @@
 // result.fields onto its own form state.
 
 import { Fragment, createElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import SmilesDrawer from "smiles-drawer";
 import { Search, ExternalLink, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,14 +110,27 @@ function ChebiThumbnail({ participant }: { participant: RheaParticipant }) {
 
     useEffect(() => {
         if (!smiles || !svgRef.current) return;
-        const drawer = new SmilesDrawer.SvgDrawer({ width: 80, height: 80, compactDrawing: false });
-        SmilesDrawer.parse(
-            smiles,
-            (tree) => {
-                if (svgRef.current) drawer.draw(tree, svgRef.current, resolvedThemeName(theme));
+        let cancelled = false;
+        // Loaded here: it is as large as all the modals together.
+        import("smiles-drawer").then(
+            ({ default: SmilesDrawer }) => {
+                if (cancelled) return;
+                const drawer = new SmilesDrawer.SvgDrawer({ width: 80, height: 80, compactDrawing: false });
+                SmilesDrawer.parse(
+                    smiles,
+                    (tree) => {
+                        if (svgRef.current) drawer.draw(tree, svgRef.current, resolvedThemeName(theme));
+                    },
+                    () => setSmiles(null),
+                );
             },
-            () => setSmiles(null),
+            () => {
+                if (!cancelled) setSmiles(null);
+            },
         );
+        return () => {
+            cancelled = true;
+        };
     }, [smiles, theme]);
 
     if (smiles === undefined) {

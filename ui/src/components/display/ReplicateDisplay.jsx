@@ -2,8 +2,9 @@
 
 import { checkDataTypeUnit } from "@/lib/units";
 import { ChartLine, Trash2, AlertTriangle } from "lucide-react";
-import React, { lazy, memo, Suspense, useMemo, useState } from "react";
+import React, { memo, Suspense, useMemo, useState } from "react";
 import { formatScientific } from "./EditCreateTab";
+import { MultiLineChart } from "./lazy-charts";
 import { useRetained } from "@/hooks/use-retained";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,10 +31,6 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-
-// The recharts-backed chart only mounts inside the replicate dialog, so it
-// need not be in the Canvas chunk at all.
-const MultiLineChart = lazy(() => import("./Chart"));
 
 const MAX_TABLE_ROWS = 250;
 

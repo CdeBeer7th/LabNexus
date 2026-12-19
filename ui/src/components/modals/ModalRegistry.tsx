@@ -1,10 +1,28 @@
 // src/components/modals/ModalRegistry.tsx
 // Renders only the active modal to avoid mounting 16+ dialog trees on Canvas.
+//
+// The modals are imported statically on purpose: together they are ~70 kB
+// gzipped, and behind React.lazy every first open cost ~300 ms even with the
+// code preloaded (see lib/lazy-preload.ts). Keep heavy libraries out of them
+// with an `import()` at the point of use, as MolViewer does for 3dmol.
 
-import React, { Suspense, lazy, useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Atom, ChartSpline, FileText } from "lucide-react";
-import { Spinner } from "@/components/ui/spinner";
 import type { ModalManager } from "@/hooks/use-modal-manager";
+import ConfirmDestructiveModal from "./ConfirmDestructiveModal";
+import FileModal from "./FileModal";
+import PlateModal from "./PlateModal";
+import SpectrometerLinkModal from "./SpectrometerLinkModal";
+import SpectrometerLinksForDocModal from "./SpectrometerLinksForDocModal";
+import EditReactionModal from "./EditReactionModal";
+import EditEquationModal from "./EditEquationModal";
+import EditParameterModal from "./EditParameterModal";
+import DocumentHistoryModal from "./DocumentHistoryModal";
+import EditDocumentModal from "./EditDocumentModal";
+import WarningModal from "./WarningModal";
+import KineticFitModal from "./KineticFitModal";
+import PlateToEnzymeMLModal from "./PlateToEnzymeMLModal";
+import OpentronsProtocolModal from "./OpentronsProtocolModal";
 import { ModalPresence } from "./ModalPresence";
 import type {
     Complex,
@@ -27,101 +45,14 @@ import type {
 import type { Workspace } from "@/contexts/WorkspacesContext";
 import type { PlateHandlers } from "@/hooks/use-plate-integration";
 
-import type { ExistingSpeciesFormData } from "./AddExistingSpeciesModal";
-import type { VesselData } from "./AddNewVesselModal";
-import type { SmallMoleculePayload } from "./SmallMoleculeModal";
-import type { ProteinPayload } from "./ProteinModal";
-import type { ReactantPayload } from "./ReactantModal";
-import type { AuthorFormData } from "./AuthorInformationModal";
-import type { ComplexFormData } from "./EditComplexModal";
-import type { NewMeasurementFormData } from "./AddNewMeasurementModal";
-
-// Lazy-loaded so the modals' code (and its dependencies — notably
-// 3dmol/smiles-drawer pulled in via MolViewer for the Protein/Reactant/
-// SmallMolecule/EditReaction modals) stays out of the Canvas route chunk and
-// off the critical path. The loaders live in one table so `preloadModals()`
-// can warm every chunk once the canvas is idle: `import()` caches its
-// promise, so the `lazy()` wrappers then resolve without a network round
-// trip and the first open no longer flashes the Suspense spinner.
-const modalLoaders = {
-    AddExistingSpeciesModal: () => import("./AddExistingSpeciesModal"),
-    AddNewVesselModal: () => import("./AddNewVesselModal"),
-    SmallMoleculeModal: () => import("./SmallMoleculeModal"),
-    ProteinModal: () => import("./ProteinModal"),
-    ReactantModal: () => import("./ReactantModal"),
-    ConfirmDestructiveModal: () => import("./ConfirmDestructiveModal"),
-    FileModal: () => import("./FileModal"),
-    PlateModal: () => import("./PlateModal"),
-    SpectrometerLinkModal: () => import("./SpectrometerLinkModal"),
-    SpectrometerLinksForDocModal: () => import("./SpectrometerLinksForDocModal"),
-    AuthorInformationModal: () => import("./AuthorInformationModal"),
-    EditComplexModal: () => import("./EditComplexModal"),
-    EditReactionModal: () => import("./EditReactionModal"),
-    EditEquationModal: () => import("./EditEquationModal"),
-    EditParameterModal: () => import("./EditParameterModal"),
-    DocumentHistoryModal: () => import("./DocumentHistoryModal"),
-    EditDocumentModal: () => import("./EditDocumentModal"),
-    WarningModal: () => import("./WarningModal"),
-    AddNewMeasurementModal: () => import("./AddNewMeasurementModal"),
-    KineticFitModal: () => import("./KineticFitModal"),
-    PlateToEnzymeMLModal: () => import("./PlateToEnzymeMLModal"),
-    OpentronsProtocolModal: () => import("./OpentronsProtocolModal"),
-} as const;
-
-const AddExistingSpeciesModal = lazy(modalLoaders.AddExistingSpeciesModal);
-const AddNewVesselModal = lazy(modalLoaders.AddNewVesselModal);
-const SmallMoleculeModal = lazy(modalLoaders.SmallMoleculeModal);
-const ProteinModal = lazy(modalLoaders.ProteinModal);
-const ReactantModal = lazy(modalLoaders.ReactantModal);
-const ConfirmDestructiveModal = lazy(modalLoaders.ConfirmDestructiveModal);
-const FileModal = lazy(modalLoaders.FileModal);
-const PlateModal = lazy(modalLoaders.PlateModal);
-const SpectrometerLinkModal = lazy(modalLoaders.SpectrometerLinkModal);
-const SpectrometerLinksForDocModal = lazy(modalLoaders.SpectrometerLinksForDocModal);
-const AuthorInformationModal = lazy(modalLoaders.AuthorInformationModal);
-const EditComplexModal = lazy(modalLoaders.EditComplexModal);
-const EditReactionModal = lazy(modalLoaders.EditReactionModal);
-const EditEquationModal = lazy(modalLoaders.EditEquationModal);
-const EditParameterModal = lazy(modalLoaders.EditParameterModal);
-const DocumentHistoryModal = lazy(modalLoaders.DocumentHistoryModal);
-const EditDocumentModal = lazy(modalLoaders.EditDocumentModal);
-const WarningModal = lazy(modalLoaders.WarningModal);
-const AddNewMeasurementModal = lazy(modalLoaders.AddNewMeasurementModal);
-const KineticFitModal = lazy(modalLoaders.KineticFitModal);
-const PlateToEnzymeMLModal = lazy(modalLoaders.PlateToEnzymeMLModal);
-const OpentronsProtocolModal = lazy(modalLoaders.OpentronsProtocolModal);
-
-let modalsPreloaded = false;
-
-/**
- * Warm every modal chunk in the background, once per page load. Waits for the
- * browser to go idle so it never competes with the canvas's own render and
- * data fetches, and is skipped under Data Saver. A failed chunk is left for
- * its `lazy()` import to retry when the modal is actually opened.
- * Returns a cleanup that cancels a not-yet-started preload.
- */
-function preloadModals(): () => void {
-    const noop = () => undefined;
-    if (modalsPreloaded) return noop;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } })
-        .connection;
-    if (connection?.saveData) return noop;
-
-    const run = () => {
-        if (modalsPreloaded) return;
-        modalsPreloaded = true;
-        for (const load of Object.values(modalLoaders)) {
-            void load().catch(noop);
-        }
-    };
-
-    if (typeof window.requestIdleCallback === "function") {
-        const id = window.requestIdleCallback(run, { timeout: 4_000 });
-        return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(run, 1_500);
-    return () => window.clearTimeout(id);
-}
+import AddExistingSpeciesModal, { type ExistingSpeciesFormData } from "./AddExistingSpeciesModal";
+import AddNewVesselModal, { type VesselData } from "./AddNewVesselModal";
+import SmallMoleculeModal, { type SmallMoleculePayload } from "./SmallMoleculeModal";
+import ProteinModal, { type ProteinPayload } from "./ProteinModal";
+import ReactantModal, { type ReactantPayload } from "./ReactantModal";
+import AuthorInformationModal, { type AuthorFormData } from "./AuthorInformationModal";
+import EditComplexModal, { type ComplexFormData } from "./EditComplexModal";
+import AddNewMeasurementModal, { type NewMeasurementFormData } from "./AddNewMeasurementModal";
 
 const EMPTY_ARRAY: never[] = [];
 
@@ -229,9 +160,6 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
     activeWorkspaceId,
     setOmexData,
 }) => {
-    // Fetch the modal chunks ahead of the first click (see preloadModals).
-    useEffect(() => preloadModals(), []);
-
     const measurements = omexData.measurements;
     const { selectedMeasurementKey } = measurementHandlers;
     const active = modal.activeModal;
@@ -743,17 +671,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
         }
     };
 
-    return (
-        <Suspense
-            fallback={
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <Spinner className="size-8 text-muted-foreground" />
-                </div>
-            }
-        >
-            <ModalPresence modal={renderModal()} />
-        </Suspense>
-    );
+    return <ModalPresence modal={renderModal()} />;
 };
 
 export default ModalRegistry;

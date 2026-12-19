@@ -338,20 +338,18 @@ def _location(
     depth: int = 0,
 ) -> tuple[str | None, str | None]:
     """(human-readable location, module id) of a deck location."""
-    if isinstance(raw, str):
-        return "Off deck" if raw == "offDeck" else raw, None
     if not isinstance(raw, dict) or depth > 8:
-        return None, None
+        text = raw if isinstance(raw, str) else None
+        return "Off deck" if text == "offDeck" else text, None
     if raw.get("slotName") or raw.get("addressableAreaName"):
         slot = _text(raw.get("slotName"), 20)
         area = _text(raw.get("addressableAreaName"), 60)
         return f"Slot {slot}" if slot else area, None
     if raw.get("moduleId"):
         module_id = str(raw["moduleId"])
-        module = modules.get(module_id)
-        if module is None:
-            return "Module", None
-        return f"{module.model}, {module.location}", module_id
+        if module := modules.get(module_id):
+            return f"{module.model}, {module.location}", module_id
+        return "Module", None
     if raw.get("labwareId"):
         below = labware.get(str(raw["labwareId"])) or {}
         return _location(below.get("location"), modules, labware, depth + 1)

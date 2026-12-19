@@ -106,7 +106,7 @@ any tier can be restarted without disturbing the others:
 | File | Project | Contains |
 |------|---------|----------|
 | `compose-proxy.yml` | `labnexus-proxy` | Traefik. **Owns the `traefik-shared` network** and the `:80`/`:443`/`:465` entrypoints + ACME — bring it up first |
-| `compose.yml` | `labnexus` | `api`, `ui`, `web`, `cap`, `valkey`, `db` |
+| `compose.yml` | `labnexus` | `api`, `ui`, `web`, `cap`, `valkey`, `db`, `opentrons` (protocol simulator, no network) |
 | `compose-mail.yml` | `labnexus-mail` | Postal, `postal-relay`, `traefik-certs-dumper`, `mailserver` (docker-mailserver, IMAP mailboxes for a few addresses) |
 | `compose-allinone.yml` | `labnexus` | All three via `include:` — no service definitions of its own |
 
@@ -197,6 +197,7 @@ When adding a new API path prefix, update **both** `ui/vite.config.ts` and `LABN
 | `/api` (REST) | `rest/views.py` | Active verified user + CAPTCHA reverify |
 | `/api/enzymeml` | `rest/enzymeml_views.py` | Granular entity CRUD, `PATCH …/document` for root metadata (name, description, references, v1 pubmedid/doi/url), undo/history; same auth as REST. `POST …/batch` applies several operations atomically as **one revision** (`?base_revision=` = per-entity conflict check), and `PUT …/document` replaces the whole document (strict `?base_revision=`) — these are the canvas's fallback while its socket is down; normally the same batches travel over the WebSocket, and either way "undo last change" reverts the whole gesture. Every document broadcast's `data` is a JSON *string* (the client `JSON.parse`s it). The server stamps `modified` on every write; linking a plate-reader file adds its URL to a v2 document's `references` |
 | `/api` (kinetics) | `kinetics/views.py` | Active user + CAPTCHA reverify. `POST /files/spectrometer/sniff` (instrument from content; `FileUpload.tsx` checks before upload), `POST /files/spectrometer/{id}/enzymeml` (plate → v2 + audit, never writes; `PlateToEnzymeMLModal`), `POST /files/enzymeml/{id}/fit` (global fit, `persist` writes `value`/`stderr` and broadcasts; `KineticFitModal`; also subset `measurement_ids`/`group_ids` and `replicate` weighting). `kinetics/analysis_views.py` adds, under `/files/enzymeml/{id}/`: `layout` (plate design), `initial-rates`, `rate-fits` (model comparison), `rate-fits/profile`, `fit/profile`, `simulate`, `transforms`, `import-table`, and `analyses` (list/get/delete). Results go to the `kinetic_analyses` table (`KineticAnalysisDAO`), not the document; endpoints with `persist` write one revision through `apply_operations`. A hand-edited plate export is flagged as broken provenance in the mapping audit. Engines: `labnexus_server/kinetics/` (see its `DESIGN.md`), `labnexus_server/plate_bridge/` |
+| `/api/files/opentrons` | `opentrons/views.py` | Active user + CAPTCHA reverify. Upload/verify/report of Opentrons protocols and mapping to v2 (`/{id}/enzymeml` previews, `/{id}/document` writes). Engine: `labnexus_server/opentrons_bridge/`. **Never import or execute a protocol in the api process**: it is uploaded Python and runs only in the `opentrons` sidecar (`deploy/opentrons/README.md`), whose reply is untrusted input. Report in `original_state`, custom labware in `json_string`, document link in `spectrometer_measurement_links` |
 | `/api` (WebSocket) | `websockets/views.py`, `websockets/edits.py` | Cookie JWT (or Bearer) + workspace ACL at connect. Granular `ops`/`replace` frames → `ack`/`rejected` to the sender, `update` to everyone else |
 | `/api/admin` | `users/views.py` | Admin (`is_superuser`); includes `POST /users/{id}/verify` to mark an account verified by override |
 | `/auth`, `/users` | `users/views.py` | Mixed (fastapi-users) |
@@ -307,6 +308,7 @@ All settings in `labnexus_server/settings.py`. Key variables beyond the standard
 | `LABNEXUS_SERVER_ANONYMOUS_ACCESS_ENABLED` | Default for public API toggle (admin panel can override) |
 | `LABNEXUS_SERVER_ENVIRONMENT` | `dev` or `prod` (enables `/devdocs` in dev) |
 | `LABNEXUS_SERVER_REDIS_URL` | Valkey URL for the cross-worker WebSocket backplane; required when `LABNEXUS_SERVER_WORKERS_COUNT > 1` (compose sets `redis://valkey:6379/0`) |
+| `LABNEXUS_SERVER_OPENTRONS_SIMULATOR_URL` | Opentrons simulator (`unix:/path` or `http://host:port`; compose sets the socket). Unset: protocols stay unverified |
 | `LABNEXUS_TRAEFIK_API_PATH_RULE` | Traefik API path matcher (sync with `ui/vite.config.ts`) |
 | `COMPOSE_PROFILES` | Set to `prod` to enable `ui` build and `web` nginx services. Ships as `prod,cap-${LABNEXUS_SERVER_CAP_ENABLED:-false}` so `cap` follows `LABNEXUS_SERVER_CAP_ENABLED` with no second switch (`valkey` is always on: it is also the api's cross-worker backplane) |
 | `LABNEXUS_SERVER_SENTRY_DSN` | Backend Sentry DSN; empty (default) disables the SDK entirely |

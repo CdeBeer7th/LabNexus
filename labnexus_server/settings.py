@@ -143,6 +143,13 @@ class Settings(BaseSettings):
     # Seconds between the client's revision probes for an open document.
     revision_poll_interval: int = 10
 
+    # Opentrons protocol simulator (deploy/opentrons): "unix:/path/to.sock" or
+    # "http://host:port". Unset, protocols are stored but stay unverified.
+    opentrons_simulator_url: str | None = None
+    # Seconds to wait for a verdict; must exceed the sidecar's queueing time
+    # plus its own per-protocol limit (SIMULATOR_TIMEOUT).
+    opentrons_simulator_timeout: float = 100
+
     # CapJS CAPTCHA settings
     cap_enabled: bool = False
     cap_api_url: str = "http://cap:3000"

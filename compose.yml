@@ -92,6 +92,36 @@ services:
       # Cross-worker backplane. Mandatory with more than one worker: the api
       # refuses to start otherwise (see communication/backplane.py).
       LABNEXUS_SERVER_REDIS_URL: ${LABNEXUS_SERVER_REDIS_URL:-redis://valkey:6379/0}
+      # Protocol simulator, over a socket because that container has no network.
+      # Not in depends_on: without it, uploads still work but stay unverified.
+      LABNEXUS_SERVER_OPENTRONS_SIMULATOR_URL: ${LABNEXUS_SERVER_OPENTRONS_SIMULATOR_URL:-unix:/run/opentrons/simulator.sock}
+    volumes:
+      - opentrons-socket:/run/opentrons
+
+  # Opentrons protocol simulator. Simulating a protocol means running uploaded
+  # Python, so it happens here and never in the api: no network, read-only root,
+  # no capabilities except the two needed to give every protocol its own uid.
+  # `init` reaps processes that a protocol leaves behind. See
+  # deploy/opentrons/README.md before loosening any of this.
+  opentrons:
+    build:
+      context: deploy/opentrons
+    image: labnexus_opentrons:${LABNEXUS_SERVER_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,size=256m
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 2
+    pids_limit: 256
+    volumes:
+      - opentrons-socket:/run/opentrons
 
   # Ephemeral build container for the Vite frontend (ui/)
   # - Runs `npm run build` once; output is written to the ui-dist volume for nginx.
@@ -257,6 +287,8 @@ volumes:
     name: labnexus_server-db-data
   ui-dist:
     name: ui-dist
+  opentrons-socket:
+    name: opentrons-socket
   cap-data:
     name: cap-data
   valkey-data:

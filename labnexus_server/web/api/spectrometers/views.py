@@ -266,6 +266,11 @@ def data_file_reference(spec_id: UUID) -> str:
     return f"{str(settings.frontend_url).rstrip('/')}/api/files/spectrometer/{spec_id}"
 
 
+def protocol_file_reference(file_id: UUID) -> str:
+    """Like :func:`data_file_reference`, for a linked Opentrons protocol."""
+    return f"{str(settings.frontend_url).rstrip('/')}/api/files/opentrons/{file_id}"
+
+
 async def _sync_data_file_reference(
     spec_id: UUID,
     omex_file_id: UUID,
@@ -298,10 +303,10 @@ async def _sync_data_file_reference(
         else:
             await enzymeml_dao.remove_document_references(
                 omex_file_id,
-                [ref],
+                [ref, protocol_file_reference(spec_id)],
                 user_id=user.id,
                 user_label=user.display_name,
-                summary="Unlinked plate-reader data file",
+                summary="Unlinked data file",
             )
     except Exception as exc:
         # A failed flush leaves the shared session pending rollback; clear it

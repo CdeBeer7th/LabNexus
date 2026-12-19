@@ -153,6 +153,9 @@ anyio_mode = "auto"
 env = [
     "TEST_NEW_TEMPLATE_ENVIRONMENT=pytest",
     "TEST_NEW_TEMPLATE_DB_BASE=test_new_template_test",
+    # Never report test runs to Sentry, even when a developer's .env sets a DSN:
+    # tests that simulate outages (e.g. the Opentrons simulator) raise real 5xx.
+    "LABNEXUS_SERVER_SENTRY_DSN=",
 ]
 
 [tool.ruff]

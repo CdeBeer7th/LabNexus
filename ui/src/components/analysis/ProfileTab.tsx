@@ -14,7 +14,7 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -201,11 +201,19 @@ export default function ProfileTab({
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="pf-weight">Weighting</FieldLabel>
-                            <NativeSelect id="pf-weight" className="w-full" value={odeWeighting} onChange={(e) => setOdeWeighting(e.target.value as typeof odeWeighting)}>
-                                <NativeSelectOption value="none">None</NativeSelectOption>
-                                <NativeSelectOption value="series_range">By series range</NativeSelectOption>
-                                <NativeSelectOption value="replicate">By replicate scatter (group)</NativeSelectOption>
-                            </NativeSelect>
+                            <Select
+                                value={odeWeighting}
+                                onValueChange={(v) => setOdeWeighting(v as typeof odeWeighting)}
+                            >
+                                <SelectTrigger id="pf-weight" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    <SelectItem value="series_range">By series range</SelectItem>
+                                    <SelectItem value="replicate">By replicate scatter (group)</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="pf-starts">Optimiser starts</FieldLabel>
@@ -245,10 +253,18 @@ export default function ProfileTab({
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="pf-mode">Threshold</FieldLabel>
-                        <NativeSelect id="pf-mode" className="w-full" value={thresholdMode} onChange={(e) => setThresholdMode(e.target.value as ProfileOptions["threshold_mode"])}>
-                            <NativeSelectOption value="likelihood_ratio">χ²/χ²₀ ≤ exp(q/n)</NativeSelectOption>
-                            <NativeSelectOption value="absolute">Δχ² ≤ q</NativeSelectOption>
-                        </NativeSelect>
+                        <Select
+                            value={thresholdMode}
+                            onValueChange={(v) => setThresholdMode(v as ProfileOptions["threshold_mode"])}
+                        >
+                            <SelectTrigger id="pf-mode" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="likelihood_ratio">χ²/χ²₀ ≤ exp(q/n)</SelectItem>
+                                <SelectItem value="absolute">Δχ² ≤ q</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </Field>
                 </div>
                 <div className="flex flex-wrap items-end gap-3">

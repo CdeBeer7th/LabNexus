@@ -12,10 +12,10 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+import { NONE, cn } from "@/lib/utils";
 import {
     fetchRateLawTemplates,
     fitRateLaws,
@@ -37,7 +37,7 @@ import {
     type ModelDraft,
 } from "./models";
 import type { RateSource } from "./RateSource";
-import { ErrorBox, MessageList, NumberInput, Section, SERIES_COLORS, StatusChip, errorMessage, fmt, type AnalysisDocument } from "./shared";
+import { ErrorBox, MessageList, NumberInput, Section, SERIES_COLORS, StatusChip, errorMessage, fmt, selectableRow, type AnalysisDocument } from "./shared";
 
 export interface RateFitSettings {
     rate_field: "rate" | "specific_rate";
@@ -85,11 +85,10 @@ function ModelEditor({
             <div className="grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end">
                 <Field>
                     <FieldLabel>Form</FieldLabel>
-                    <NativeSelect
-                        className="w-full"
-                        value={draft.template ?? ""}
-                        onChange={(e) => {
-                            const template = e.target.value || null;
+                    <Select
+                        value={draft.template || NONE}
+                        onValueChange={(v) => {
+                            const template = v === NONE ? null : v;
                             onChange({
                                 ...draft,
                                 template,
@@ -98,11 +97,16 @@ function ModelEditor({
                             });
                         }}
                     >
-                        <NativeSelectOption value="">Custom expression</NativeSelectOption>
-                        {Object.keys(templates).map((t) => (
-                            <NativeSelectOption key={t} value={t}>{prettyTemplate(t)}</NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                        <SelectTrigger className="w-full">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value={NONE}>Custom expression</SelectItem>
+                            {Object.keys(templates).map((t) => (
+                                <SelectItem key={t} value={t}>{prettyTemplate(t)}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </Field>
                 <Field>
                     <FieldLabel>Name</FieldLabel>
@@ -129,16 +133,20 @@ function ModelEditor({
                             <FieldLabel>
                                 <span className="font-data">{p}</span> is
                             </FieldLabel>
-                            <NativeSelect
-                                className="w-full"
+                            <Select
                                 value={draft.variables[p] ?? ""}
-                                onChange={(e) => onChange({ ...draft, variables: { ...draft.variables, [p]: e.target.value } })}
+                                onValueChange={(v) => onChange({ ...draft, variables: { ...draft.variables, [p]: v } })}
+                                disabled={species.length === 0}
                             >
-                                <NativeSelectOption value="">choose a species…</NativeSelectOption>
-                                {species.map((s) => (
-                                    <NativeSelectOption key={s} value={s}>{s}</NativeSelectOption>
-                                ))}
-                            </NativeSelect>
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder={species.length ? "choose a species…" : "no rate table yet"} />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {species.map((s) => (
+                                        <SelectItem key={s} value={s}>{s}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </Field>
                     ))}
                 </div>
@@ -367,26 +375,47 @@ export default function RateLawTab({
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                     <Field>
                         <FieldLabel htmlFor="rf-field">Rate</FieldLabel>
-                        <NativeSelect id="rf-field" className="w-full" value={settings.rate_field} onChange={(e) => onSettings({ ...settings, rate_field: e.target.value as RateFitSettings["rate_field"] })}>
-                            <NativeSelectOption value="specific_rate">Specific rate</NativeSelectOption>
-                            <NativeSelectOption value="rate">Volumetric rate</NativeSelectOption>
-                        </NativeSelect>
+                        <Select
+                            value={settings.rate_field}
+                            onValueChange={(v) => onSettings({ ...settings, rate_field: v as RateFitSettings["rate_field"] })}
+                        >
+                            <SelectTrigger id="rf-field" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="specific_rate">Specific rate</SelectItem>
+                                <SelectItem value="rate">Volumetric rate</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="rf-weight">Weighting</FieldLabel>
-                        <NativeSelect id="rf-weight" className="w-full" value={settings.weighting} onChange={(e) => onSettings({ ...settings, weighting: e.target.value as RateWeighting })}>
-                            <NativeSelectOption value="none">None (unweighted)</NativeSelectOption>
-                            <NativeSelectOption value="stderr">By each rate's standard error</NativeSelectOption>
-                            <NativeSelectOption value="replicate">By replicate scatter (group)</NativeSelectOption>
-                        </NativeSelect>
+                        <Select
+                            value={settings.weighting}
+                            onValueChange={(v) => onSettings({ ...settings, weighting: v as RateWeighting })}
+                        >
+                            <SelectTrigger id="rf-weight" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">None (unweighted)</SelectItem>
+                                <SelectItem value="stderr">By each rate's standard error</SelectItem>
+                                <SelectItem value="replicate">By replicate scatter (group)</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="rf-crit">Rank by</FieldLabel>
-                        <NativeSelect id="rf-crit" className="w-full" value={criterion} onChange={(e) => setCriterion(e.target.value as Criterion)}>
-                            <NativeSelectOption value="aicc">AICc</NativeSelectOption>
-                            <NativeSelectOption value="aic">AIC</NativeSelectOption>
-                            <NativeSelectOption value="bic">BIC</NativeSelectOption>
-                        </NativeSelect>
+                        <Select value={criterion} onValueChange={(v) => setCriterion(v as Criterion)}>
+                            <SelectTrigger id="rf-crit" className="w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="aicc">AICc</SelectItem>
+                                <SelectItem value="aic">AIC</SelectItem>
+                                <SelectItem value="bic">BIC</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="rf-starts">Starts</FieldLabel>
@@ -444,7 +473,7 @@ export default function RateLawTab({
                                 </TableHeader>
                                 <TableBody>
                                     {result.table.map((row) => (
-                                        <TableRow key={row.model} onClick={() => setSelected(row.model)} className={cn("cursor-pointer", row.model === selected && "bg-accent/60")}>
+                                        <TableRow key={row.model} {...selectableRow(row.model === selected, () => setSelected(row.model))}>
                                             <TableCell className="text-xs">{row.rank}</TableCell>
                                             <TableCell className="text-xs font-medium">
                                                 {row.model}

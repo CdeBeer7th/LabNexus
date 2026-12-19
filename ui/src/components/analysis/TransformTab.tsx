@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NONE } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EnzymeMLApiError } from "@/utils/enzymeml-api";
@@ -131,11 +132,16 @@ export default function TransformTab({ ctx }: { ctx: AnalysisDocument }) {
                                 <span className="text-subtle-foreground pb-2 text-xs font-semibold">{i + 1}.</span>
                                 <Field className="min-w-60 flex-1">
                                     <FieldLabel>Operation</FieldLabel>
-                                    <NativeSelect className="w-full" value={d.op} onChange={(e) => set({ op: e.target.value as TransformOp })}>
-                                        {OPS.map((o) => (
-                                            <NativeSelectOption key={o.op} value={o.op}>{o.label}</NativeSelectOption>
-                                        ))}
-                                    </NativeSelect>
+                                    <Select value={d.op} onValueChange={(v) => set({ op: v as TransformOp })}>
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {OPS.map((o) => (
+                                                <SelectItem key={o.op} value={o.op}>{o.label}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                                 {meta.needs === "value" && (
                                     <Field className="w-28">
@@ -158,22 +164,38 @@ export default function TransformTab({ ctx }: { ctx: AnalysisDocument }) {
                                 {meta.time && meta.needs !== "none" && (
                                     <Field className="w-24">
                                         <FieldLabel>Unit</FieldLabel>
-                                        <NativeSelect className="w-full" value={d.unit ?? ""} onChange={(e) => set({ unit: e.target.value || null })}>
-                                            <NativeSelectOption value="">series</NativeSelectOption>
-                                            <NativeSelectOption value="s">s</NativeSelectOption>
-                                            <NativeSelectOption value="min">min</NativeSelectOption>
-                                            <NativeSelectOption value="h">h</NativeSelectOption>
-                                        </NativeSelect>
+                                        <Select
+                                            value={d.unit || NONE}
+                                            onValueChange={(v) => set({ unit: v === NONE ? null : v })}
+                                        >
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value={NONE}>series</SelectItem>
+                                                <SelectItem value="s">s</SelectItem>
+                                                <SelectItem value="min">min</SelectItem>
+                                                <SelectItem value="h">h</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </Field>
                                 )}
                                 <Field className="w-40">
                                     <FieldLabel>Applies to</FieldLabel>
-                                    <NativeSelect className="w-full" value={d.scopeKind} onChange={(e) => set({ scopeKind: e.target.value as Draft["scopeKind"], scopeText: [] })}>
-                                        <NativeSelectOption value="all">Every series</NativeSelectOption>
-                                        <NativeSelectOption value="groups" disabled={groups.length === 0}>Replicate groups</NativeSelectOption>
-                                        <NativeSelectOption value="species">Species</NativeSelectOption>
-                                        <NativeSelectOption value="measurements">Measurements</NativeSelectOption>
-                                    </NativeSelect>
+                                    <Select
+                                        value={d.scopeKind}
+                                        onValueChange={(v) => set({ scopeKind: v as Draft["scopeKind"], scopeText: [] })}
+                                    >
+                                        <SelectTrigger className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all">Every series</SelectItem>
+                                            <SelectItem value="groups" disabled={groups.length === 0}>Replicate groups</SelectItem>
+                                            <SelectItem value="species">Species</SelectItem>
+                                            <SelectItem value="measurements">Measurements</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                                 <div className="ml-auto flex gap-1">
                                     <Button variant="ghost" size="icon-sm" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp /></Button>

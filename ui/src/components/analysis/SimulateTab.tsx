@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { EnzymeMLApiError } from "@/utils/enzymeml-api";
 import { simulateDocument, type SimulateRequest, type SimulateResponse, type SimulationCondition } from "@/utils/analysis-api";
@@ -165,10 +165,15 @@ export default function SimulateTab({ ctx }: { ctx: AnalysisDocument }) {
                     title="Conditions"
                     description="Simulate at the initial conditions of existing measurements (an overlay for a fit), or define new ones."
                     actions={
-                        <NativeSelect value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
-                            <NativeSelectOption value="custom">New conditions</NativeSelectOption>
-                            <NativeSelectOption value="measurements">From measurements</NativeSelectOption>
-                        </NativeSelect>
+                        <Select value={source} onValueChange={(v) => setSource(v as typeof source)}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="custom">New conditions</SelectItem>
+                                <SelectItem value="measurements">From measurements</SelectItem>
+                            </SelectContent>
+                        </Select>
                     }
                 >
                     {source === "measurements" ? (
@@ -182,11 +187,16 @@ export default function SimulateTab({ ctx }: { ctx: AnalysisDocument }) {
                                 </Field>
                                 <Field className="w-28">
                                     <FieldLabel htmlFor="sim-tunit">Time unit</FieldLabel>
-                                    <NativeSelect id="sim-tunit" className="w-full" value={timeUnit} onChange={(e) => setTimeUnit(e.target.value)}>
-                                        <NativeSelectOption value="s">s</NativeSelectOption>
-                                        <NativeSelectOption value="min">min</NativeSelectOption>
-                                        <NativeSelectOption value="h">h</NativeSelectOption>
-                                    </NativeSelect>
+                                    <Select value={timeUnit} onValueChange={setTimeUnit}>
+                                        <SelectTrigger id="sim-tunit" className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="s">s</SelectItem>
+                                            <SelectItem value="min">min</SelectItem>
+                                            <SelectItem value="h">h</SelectItem>
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                                 <Button variant="outline" size="sm" onClick={addCondition}>
                                     <Plus />
@@ -269,11 +279,16 @@ export default function SimulateTab({ ctx }: { ctx: AnalysisDocument }) {
                     <div className="grid grid-cols-3 gap-3 border-t pt-3">
                         <Field>
                             <FieldLabel htmlFor="sim-noise">Noise</FieldLabel>
-                            <NativeSelect id="sim-noise" className="w-full" value={noise} onChange={(e) => setNoise(e.target.value as typeof noise)}>
-                                <NativeSelectOption value="none">None</NativeSelectOption>
-                                <NativeSelectOption value="multiplicative">Multiplicative</NativeSelectOption>
-                                <NativeSelectOption value="additive">Additive</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={noise} onValueChange={(v) => setNoise(v as typeof noise)}>
+                                <SelectTrigger id="sim-noise" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    <SelectItem value="multiplicative">Multiplicative</SelectItem>
+                                    <SelectItem value="additive">Additive</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="sim-level">SD</FieldLabel>
@@ -313,11 +328,16 @@ export default function SimulateTab({ ctx }: { ctx: AnalysisDocument }) {
                     title={result.persisted ? "Added to the document" : "Preview"}
                     description={`Concentration ${result.concentration_unit}, time ${result.time_unit}.`}
                     actions={
-                        <NativeSelect value={String(shown)} onChange={(e) => setShown(Number(e.target.value))}>
-                            {result.measurements.map((m, i) => (
-                                <NativeSelectOption key={m.id} value={String(i)}>{m.name ?? m.id}</NativeSelectOption>
-                            ))}
-                        </NativeSelect>
+                        <Select value={String(shown)} onValueChange={(v) => setShown(Number(v))}>
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {result.measurements.map((m, i) => (
+                                    <SelectItem key={m.id} value={String(i)}>{m.name ?? m.id}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     }
                 >
                     <SimulationChart measurement={result.measurements[shown]} />

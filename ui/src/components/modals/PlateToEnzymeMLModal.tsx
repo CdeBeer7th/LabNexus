@@ -43,7 +43,7 @@ import { HandEditedNotice } from "@/components/common/HandEditedNotice";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { useOmexData, useOmexShell } from "@/contexts/OmexContext";
 import { useWorkspaces } from "@/contexts/WorkspacesContext";
@@ -59,7 +59,7 @@ import {
     type VolumeUnit,
 } from "@/utils/kinetics-api";
 import { mergeMappedMeasurements } from "@/utils/plate-enzymeml-merge";
-import { cn } from "@/lib/utils";
+import { NONE, cn } from "@/lib/utils";
 import { handEditedProvenance } from "@/utils/plate-provenance";
 
 interface FileOption {
@@ -331,18 +331,18 @@ export default function PlateToEnzymeMLModal({
                         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
                             <Field>
                                 <FieldLabel htmlFor="plate-file">Plate-reader file</FieldLabel>
-                                <NativeSelect
-                                    id="plate-file"
-                                    value={specId}
-                                    onChange={(e) => setSpecId(e.target.value)}
-                                    disabled={!!busy}
-                                >
-                                    {fileOptions.map((f) => (
-                                        <NativeSelectOption key={f.id} value={f.id}>
-                                            {f.file_name ?? f.id}
-                                        </NativeSelectOption>
-                                    ))}
-                                </NativeSelect>
+                                <Select value={specId} onValueChange={setSpecId} disabled={!!busy}>
+                                    <SelectTrigger id="plate-file">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {fileOptions.map((f) => (
+                                            <SelectItem key={f.id} value={f.id}>
+                                                {f.file_name ?? f.id}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </Field>
                             <Button type="button" variant={inspection ? "outline" : "default"} onClick={inspect} disabled={!specId || !!busy}>
                                 {busy === "inspect" ? <Spinner /> : <ScanSearch />}
@@ -377,19 +377,23 @@ export default function PlateToEnzymeMLModal({
                                             <div className="grid gap-2 sm:grid-cols-2">
                                                 <Field>
                                                     <FieldLabel htmlFor={`sp-${observable}`} className="text-xs">Species</FieldLabel>
-                                                    <NativeSelect
-                                                        id={`sp-${observable}`}
-                                                        value={b.speciesId}
-                                                        onChange={(e) => updateBinding(observable, { speciesId: e.target.value })}
+                                                    <Select
+                                                        value={b.speciesId || NONE}
+                                                        onValueChange={(v) => updateBinding(observable, { speciesId: v === NONE ? PLACEHOLDER : v })}
                                                         disabled={!!busy}
                                                     >
-                                                        <NativeSelectOption value={PLACEHOLDER}>
-                                                            Placeholder “{observable}” (identity not curated)
-                                                        </NativeSelectOption>
-                                                        {speciesOptions.map((s) => (
-                                                            <NativeSelectOption key={s.id} value={s.id}>{s.label}</NativeSelectOption>
-                                                        ))}
-                                                    </NativeSelect>
+                                                        <SelectTrigger id={`sp-${observable}`}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            <SelectItem value={NONE}>
+                                                                Placeholder “{observable}” (identity not curated)
+                                                            </SelectItem>
+                                                            {speciesOptions.map((s) => (
+                                                                <SelectItem key={s.id} value={s.id}>{s.label}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
                                                 </Field>
                                                 <div className="grid grid-cols-[1fr_1fr_auto] gap-2">
                                                     <Field>
@@ -416,16 +420,20 @@ export default function PlateToEnzymeMLModal({
                                                     </Field>
                                                     <Field>
                                                         <FieldLabel htmlFor={`un-${observable}`} className="text-xs">Unit</FieldLabel>
-                                                        <NativeSelect
-                                                            id={`un-${observable}`}
+                                                        <Select
                                                             value={b.unit}
-                                                            onChange={(e) => updateBinding(observable, { unit: e.target.value as ConcentrationUnit })}
+                                                            onValueChange={(v) => updateBinding(observable, { unit: v as ConcentrationUnit })}
                                                             disabled={!!busy || !b.slope.trim()}
                                                         >
-                                                            {CONCENTRATION_UNITS.map((u) => (
-                                                                <NativeSelectOption key={u} value={u}>{u}</NativeSelectOption>
-                                                            ))}
-                                                        </NativeSelect>
+                                                            <SelectTrigger id={`un-${observable}`}>
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {CONCENTRATION_UNITS.map((u) => (
+                                                                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
                                                     </Field>
                                                 </div>
                                             </div>
@@ -452,16 +460,20 @@ export default function PlateToEnzymeMLModal({
                                             disabled={!!busy}
                                             className="min-w-0 flex-1"
                                         />
-                                        <NativeSelect
-                                            aria-label="Well volume unit"
+                                        <Select
                                             value={wellVolumeUnit}
-                                            onChange={(e) => setWellVolumeUnit(e.target.value as VolumeUnit)}
+                                            onValueChange={(v) => setWellVolumeUnit(v as VolumeUnit)}
                                             disabled={!!busy}
                                         >
-                                            {VOLUME_UNITS.map((u) => (
-                                                <NativeSelectOption key={u} value={u}>{u}</NativeSelectOption>
-                                            ))}
-                                        </NativeSelect>
+                                            <SelectTrigger aria-label="Well volume unit" className="shrink-0">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {VOLUME_UNITS.map((u) => (
+                                                    <SelectItem key={u} value={u}>{u}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <FieldDescription>Only used when a new vessel is created.</FieldDescription>
                                 </Field>

@@ -53,7 +53,7 @@ import { EnzymeMLApiError, fetchDocument, fetchRevision } from "@/utils/enzymeml
 import { fitEnzymeMLDocument, type FitResponse } from "@/utils/kinetics-api";
 import { formatNumber } from "@/lib/number-format";
 import { Checkbox } from "@/components/ui/checkbox";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SubsetPicker } from "@/components/analysis/shared";
 import { cn } from "@/lib/utils";
 
@@ -351,17 +351,20 @@ export default function KineticFitModal({
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="fit-weighting">Weighting</FieldLabel>
-                            <NativeSelect
-                                id="fit-weighting"
-                                className="w-full"
+                            <Select
                                 value={weighting}
+                                onValueChange={(v) => setWeighting(v as typeof weighting)}
                                 disabled={busy}
-                                onChange={(e) => setWeighting(e.target.value as typeof weighting)}
                             >
-                                <NativeSelectOption value="none">None</NativeSelectOption>
-                                <NativeSelectOption value="series_range">By series range</NativeSelectOption>
-                                <NativeSelectOption value="replicate">By replicate scatter (group)</NativeSelectOption>
-                            </NativeSelect>
+                                <SelectTrigger id="fit-weighting" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    <SelectItem value="series_range">By series range</SelectItem>
+                                    <SelectItem value="replicate">By replicate scatter (group)</SelectItem>
+                                </SelectContent>
+                            </Select>
                             <label className="mt-2 flex items-center gap-2 text-xs">
                                 <Checkbox checked={store} onCheckedChange={(v) => setStore(v === true)} disabled={busy} />
                                 Keep this fit in the stored analyses

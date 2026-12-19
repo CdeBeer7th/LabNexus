@@ -190,7 +190,7 @@ skills-lock.json
 .~lock.*#
 
 # GeoLite2 databases: download from MaxMind, do not commit
-*.mmdb
+# *.mmdb
 
 # Local manuscript checkout, not part of the public repository
 manuscript/

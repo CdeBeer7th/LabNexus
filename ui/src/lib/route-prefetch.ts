@@ -1,30 +1,76 @@
+import { lazyPreload } from "./lazy-preload";
+
 /**
- * Warm a lazily-loaded route chunk before the user clicks its link.
- *
- * `import()` is idempotent — the module graph caches the promise — so calling
- * these on `pointerenter` of a sidebar row costs nothing after the first
- * time, and the route's `<Suspense>` fallback rarely gets a chance to show.
- * The specifiers match the `lazy()` calls in App.tsx exactly, so the same
- * chunk is shared.
+ * The pages with a chunk of their own, rendered by App.tsx. Sidebar rows and
+ * links warm them on hover, the dashboard warms its own while idle, and a page
+ * that is already loaded renders without showing its `<Suspense>` fallback.
  */
-export const prefetchRoute = {
-    import: () => import("@/components/dash/ImportPage"),
-    canvas: () => import("@/components/dash/Canvas"),
-    export: () => import("@/components/dash/ExportPage"),
-    convert: () => import("@/components/dash/ConvertPage"),
-    analysis: () => import("@/components/analysis/AnalysisPage"),
-    myfiles: () => import("@/components/myfiles/ManageFiles"),
-    messages: () => import("@/components/messaging/MessagesPage"),
-    settings: () => import("@/components/auth/SettingsPage"),
-    admin: () => import("@/components/auth/AdminPage"),
-    docs: () => import("@/components/display/DocsPage"),
-    refs: () => import("@/components/display/Refs"),
-    prober: () => import("@/components/display/PyProbe"),
+export const pages = {
+    import: lazyPreload(() => import("@/components/dash/ImportPage")),
+    canvas: lazyPreload(() => import("@/components/dash/Canvas")),
+    export: lazyPreload(() => import("@/components/dash/ExportPage")),
+    convert: lazyPreload(() => import("@/components/dash/ConvertPage")),
+    analysis: lazyPreload(() => import("@/components/analysis/AnalysisPage")),
+    myfiles: lazyPreload(() => import("@/components/myfiles/ManageFiles")),
+    messages: lazyPreload(() => import("@/components/messaging/MessagesPage")),
+    settings: lazyPreload(() => import("@/components/auth/SettingsPage")),
+    admin: lazyPreload(() => import("@/components/auth/AdminPage")),
+    docs: lazyPreload(() => import("@/components/display/DocsPage")),
+    refs: lazyPreload(() => import("@/components/display/Refs")),
+    prober: lazyPreload(() => import("@/components/display/PyProbe")),
 } as const;
 
-export type PrefetchableRoute = keyof typeof prefetchRoute;
+export type PrefetchableRoute = keyof typeof pages;
 
-/** Fire-and-forget: swallow the rejection so a flaky network never surfaces here. */
 export function prefetch(route: PrefetchableRoute): void {
-    void prefetchRoute[route]().catch(() => undefined);
+    void pages[route].preload();
+}
+
+/**
+ * On a direct visit, fetch the page's chunk alongside the session check instead
+ * of after it.
+ */
+export function prefetchCurrentPage(): void {
+    const segments = window.location.pathname.split("/");
+    const route = segments.find((s): s is PrefetchableRoute => Object.hasOwn(pages, s));
+    if (route) prefetch(route);
+}
+
+const DASHBOARD_PAGES: PrefetchableRoute[] = [
+    "canvas",
+    "import",
+    "analysis",
+    "export",
+    "myfiles",
+    "messages",
+    "convert",
+];
+
+/**
+ * Warm the dashboard's pages one at a time while the browser is idle, so they
+ * never compete with the open page. Skipped under Data Saver. Returns a cancel.
+ */
+export function prefetchDashboardWhenIdle(): () => void {
+    const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+    if (connection?.saveData) return () => undefined;
+
+    let cancelled = false;
+    const idle = () =>
+        new Promise<void>((resolve) => {
+            if (typeof window.requestIdleCallback === "function") {
+                window.requestIdleCallback(() => resolve(), { timeout: 3_000 });
+            } else {
+                window.setTimeout(resolve, 500); // Safari
+            }
+        });
+    void (async () => {
+        for (const route of DASHBOARD_PAGES) {
+            await idle();
+            if (cancelled) return;
+            await pages[route].preload();
+        }
+    })();
+    return () => {
+        cancelled = true;
+    };
 }

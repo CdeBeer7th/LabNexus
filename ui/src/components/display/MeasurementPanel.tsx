@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useMemo, useState } from "react";
+import { memo, Suspense, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useDeepStable } from "@/hooks/use-deep-stable";
 import {
@@ -62,11 +62,7 @@ import type {
     DeriveSeriesResult,
 } from "./PeakAnalysisPopover";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
-
-// The recharts-backed charts are the heaviest modules on the Canvas route and
-// only matter once a measurement is selected — load them then.
-const MultiLineChart = lazy(() => import("./Chart"));
-const RegressionChart = lazy(() => import("./RegressionChart"));
+import { MultiLineChart, RegressionChart } from "./lazy-charts";
 
 const ChartFallback = ({ className }: { className?: string }) => (
     <Skeleton className={cn("h-72 w-full rounded-lg", className)} aria-label="Loading chart" />

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useMemo, useState, useCallback, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import {
   Line,
   XAxis,
@@ -9,18 +9,7 @@ import {
   ComposedChart,
 } from 'recharts';
 import { Activity, ArrowLeftRight, BarChart3, ZoomOut } from 'lucide-react';
-// The analysis popovers (unit conversion, integration, differentiation)
-// only mount when opened, so their code stays out of the Canvas chunk until
-// then. `import()` is shared with the other lazy users of this module.
-const ConvertPopover = lazy(() =>
-  import('./PeakAnalysisPopover').then((m) => ({ default: m.ConvertPopover })),
-);
-const IntegratePopover = lazy(() =>
-  import('./PeakAnalysisPopover').then((m) => ({ default: m.IntegratePopover })),
-);
-const DifferentiatePopover = lazy(() =>
-  import('./PeakAnalysisPopover').then((m) => ({ default: m.DifferentiatePopover })),
-);
+import { ConvertPopover, DifferentiatePopover, IntegratePopover } from './PeakAnalysisPopover';
 import { Badge } from '@/components/ui/badge';
 import {
   Select,
@@ -1368,7 +1357,6 @@ const MultiLineChart = React.memo(function MultiLineChart({
               two points — any trace has a slope, whether or not its data type
               is one integration knows how to handle.
             */}
-            <Suspense fallback={null}>
             {canUnitConvert && (
               <ConvertPopover
                 measurementData={peakAnalysisData}
@@ -1416,7 +1404,6 @@ const MultiLineChart = React.memo(function MultiLineChart({
                 }
               />
             )}
-            </Suspense>
 
             {hasConcentrationLines && (
               <TooltipProvider>

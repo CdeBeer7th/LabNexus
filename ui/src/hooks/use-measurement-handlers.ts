@@ -8,6 +8,12 @@ import type {
     UnitDefinition,
 } from "@/types/enzymeml";
 import { getNextId } from "@/utils/enzymeml-utils";
+import {
+    applyGroupChange,
+    dissolveGroup,
+    withoutGroup,
+    type GroupChange,
+} from "@/utils/measurement-groups";
 import { useLatestRef } from "./use-latest-ref";
 
 type AnyDoc = EnzymeMLDocument | EnzymeMLV2Document;
@@ -265,6 +271,47 @@ export function useMeasurementHandlers(
         [selectedMeasurementKey, setOmexData],
     );
 
+    // ── Groups (v2 only: v1 has no group_id) ──
+
+    const updateMeasurementsV2 = useCallback(
+        (update: (measurements: V2Measurement[]) => V2Measurement[]) => {
+            setOmexData((prev: AnyDoc) =>
+                isV2Doc(prev) ? { ...prev, measurements: update(prev.measurements ?? []) } : prev,
+            );
+        },
+        [setOmexData],
+    );
+
+    /** Open the group dialog: on an existing group, or to create one. */
+    const handleEditMeasurementGroup = useCallback(
+        (groupId: string | null) => modal.openModal("measurementGroup", { groupId }),
+        [modal],
+    );
+
+    const handleSaveMeasurementGroup = useCallback(
+        (change: GroupChange) => {
+            updateMeasurementsV2((measurements) => applyGroupChange(measurements, change));
+            modal.closeModal();
+        },
+        [updateMeasurementsV2, modal],
+    );
+
+    const handleDissolveMeasurementGroup = useCallback(
+        (groupId: string) => {
+            updateMeasurementsV2((measurements) => dissolveGroup(measurements, groupId));
+            modal.closeModal();
+        },
+        [updateMeasurementsV2, modal],
+    );
+
+    const handleRemoveFromGroup = useCallback(
+        (measurementKey: string) =>
+            updateMeasurementsV2((measurements) =>
+                measurements.map((m) => (m.id === measurementKey ? withoutGroup(m) : m)),
+            ),
+        [updateMeasurementsV2],
+    );
+
     return {
         selectedMeasurementKey,
         setSelectedMeasurementKey,
@@ -276,5 +323,9 @@ export function useMeasurementHandlers(
         handleAddMeasurement,
         confirmCreateMeasurement,
         updateEnvMetrics,
+        handleEditMeasurementGroup,
+        handleSaveMeasurementGroup,
+        handleDissolveMeasurementGroup,
+        handleRemoveFromGroup,
     };
 }

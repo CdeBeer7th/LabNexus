@@ -5,6 +5,7 @@ import {
     BarChart3,
     CopyIcon,
     Droplet,
+    Group,
     Layers,
     Plus,
     Thermometer,
@@ -12,6 +13,7 @@ import {
     TrendingUp,
     Table2,
     Pencil,
+    Ungroup,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -32,6 +34,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { formatNumber } from "@/lib/number-format";
+import { groupEntries } from "@/utils/measurement-groups";
 import {
     Dialog,
     DialogBody,
@@ -1100,6 +1103,7 @@ function SeriesRow({
     onSelect,
     onCopy,
     onDelete,
+    onRemoveFromGroup,
     horizontal,
 }: {
     measurementKey: string;
@@ -1110,6 +1114,8 @@ function SeriesRow({
     onSelect: (key: string) => void;
     onCopy: (key: string) => void;
     onDelete: (key: string) => void;
+    /** Given for a member of a group that can be edited. */
+    onRemoveFromGroup?: (key: string) => void;
     horizontal?: boolean;
 }) {
     const label = measurement.name || measurementKey;
@@ -1136,6 +1142,20 @@ function SeriesRow({
             </span>
             {!readOnly && (
                 <span className="bg-card absolute top-1.5 right-1.5 hidden items-center gap-0.5 rounded-md border shadow-card group-focus-within:flex group-hover:flex">
+                    {onRemoveFromGroup && (
+                        <button
+                            type="button"
+                            className="text-subtle-foreground hover:text-foreground flex size-6 items-center justify-center"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onRemoveFromGroup(measurementKey);
+                            }}
+                            aria-label={`Remove ${label} from its group`}
+                            title="Remove from group"
+                        >
+                            <Ungroup className="size-3.5" />
+                        </button>
+                    )}
                     <button
                         type="button"
                         className="text-subtle-foreground hover:text-foreground flex size-6 items-center justify-center"
@@ -1166,6 +1186,51 @@ function SeriesRow({
     );
 }
 
+/** Dotted frame around the rows of the measurements that share a `group_id`. */
+function GroupFrame({
+    groupId,
+    count,
+    onEdit,
+    horizontal,
+    children,
+}: {
+    groupId: string;
+    count: number;
+    onEdit?: (groupId: string) => void;
+    horizontal?: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <div
+            role="group"
+            aria-label={`Group ${groupId}`}
+            className={cn(
+                "border-subtle-foreground/60 flex min-w-0 flex-col rounded-lg border-2 border-dotted p-0.5",
+                horizontal ? "shrink-0" : "my-1",
+            )}
+        >
+            <div className="text-subtle-foreground flex h-6 min-w-0 items-center gap-1.5 pl-1.5 text-[11px] font-semibold">
+                <span className={cn("truncate", horizontal && "max-w-40")} title={groupId}>
+                    {groupId}
+                </span>
+                <span className="font-data font-normal">{count}</span>
+                {onEdit && (
+                    <button
+                        type="button"
+                        className="hover:text-foreground ml-auto flex size-6 shrink-0 items-center justify-center"
+                        onClick={() => onEdit(groupId)}
+                        aria-label={`Edit group ${groupId}`}
+                        title="Rename group, add or remove measurements"
+                    >
+                        <Pencil className="size-3" />
+                    </button>
+                )}
+            </div>
+            <div className={cn("flex min-w-0", horizontal ? "gap-1" : "flex-col gap-0.5")}>{children}</div>
+        </div>
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Main MeasurementPanel component
 // ---------------------------------------------------------------------------
@@ -1178,6 +1243,9 @@ type MeasurementPanelProps = {
     onCopyMeasurement: (key: string) => void;
     onDeleteMeasurement: (key: string) => void;
     onAddMeasurement?: () => void;
+    /** Open the group dialog (null: new group). Omitted where groups are read-only. */
+    onEditGroup?: (groupId: string | null) => void;
+    onRemoveFromGroup?: (key: string) => void;
     proteinData?: SpeciesItem[] | SpeciesMap;
     reactantData?: SpeciesItem[] | SpeciesMap;
     smallMoleculeData?: SpeciesItem[] | SpeciesMap;
@@ -1209,6 +1277,8 @@ const MeasurementPanel = memo(
         onCopyMeasurement,
         onDeleteMeasurement,
         onAddMeasurement,
+        onEditGroup,
+        onRemoveFromGroup,
         proteinData,
         reactantData,
         smallMoleculeData,
@@ -1415,6 +1485,7 @@ const MeasurementPanel = memo(
         }, [currentMeasurement, sourceVersion, proteinDataMap, nonProteinDataMap, nonProteinLabelSingular]);
 
         const measurementEntries = useMemo(() => Object.entries(measurementsMap), [measurementsMap]);
+        const pickerItems = useMemo(() => groupEntries(measurementEntries), [measurementEntries]);
 
         const compareSeries = useMemo(() => {
             const combined: ChartSeriesEntry[] = [];
@@ -1446,28 +1517,50 @@ const MeasurementPanel = memo(
         const timepoints = chartData.reduce((n, s) => Math.max(n, s.xValues.length), 0);
         const rowProps = { onUpdateSpeciesData, onDeleteSpecies, onDeleteReplicate, onImportPlateReplicates };
 
+        const seriesRow = (
+            orientation: "vertical" | "horizontal",
+            key: string,
+            measurement: MeasurementLike,
+            grouped: boolean,
+        ) => (
+            <SeriesRow
+                key={key}
+                measurementKey={key}
+                measurement={measurement}
+                selected={selectedMeasurementKey === key}
+                readOnly={readOnly}
+                seriesCount={seriesCounts[key] ?? 0}
+                onSelect={onSelectMeasurement}
+                onCopy={onCopyMeasurement}
+                onDelete={onDeleteMeasurement}
+                onRemoveFromGroup={grouped ? onRemoveFromGroup : undefined}
+                horizontal={orientation === "horizontal"}
+            />
+        );
+
         const picker = (orientation: "vertical" | "horizontal") => (
             <div
                 className={cn(
                     orientation === "vertical"
                         ? "flex flex-col gap-0.5"
-                        : "content-scroll flex gap-1 overflow-x-auto pb-1",
+                        : "content-scroll flex items-end gap-1 overflow-x-auto pb-1",
                 )}
             >
-                {measurementEntries.map(([key, measurement]) => (
-                    <SeriesRow
-                        key={key}
-                        measurementKey={key}
-                        measurement={measurement}
-                        selected={selectedMeasurementKey === key}
-                        readOnly={readOnly}
-                        seriesCount={seriesCounts[key] ?? 0}
-                        onSelect={onSelectMeasurement}
-                        onCopy={onCopyMeasurement}
-                        onDelete={onDeleteMeasurement}
-                        horizontal={orientation === "horizontal"}
-                    />
-                ))}
+                {pickerItems.map((item) =>
+                    item.kind === "single" ? (
+                        seriesRow(orientation, item.key, item.measurement, false)
+                    ) : (
+                        <GroupFrame
+                            key={`group:${item.groupId}`}
+                            groupId={item.groupId}
+                            count={item.members.length}
+                            onEdit={readOnly ? undefined : onEditGroup}
+                            horizontal={orientation === "horizontal"}
+                        >
+                            {item.members.map((m) => seriesRow(orientation, m.key, m.measurement, true))}
+                        </GroupFrame>
+                    ),
+                )}
                 {!readOnly && onAddMeasurement && (
                     <button
                         type="button"
@@ -1479,6 +1572,19 @@ const MeasurementPanel = memo(
                     >
                         <Plus className="size-3.5" />
                         Add measurement
+                    </button>
+                )}
+                {!readOnly && onEditGroup && (
+                    <button
+                        type="button"
+                        onClick={() => onEditGroup(null)}
+                        className={cn(
+                            "text-muted-foreground hover:text-foreground hover:border-brand/60 flex h-9 items-center justify-center gap-1.5 rounded-lg border border-dotted px-2.5 text-[13px] font-medium transition-colors",
+                            orientation === "vertical" ? "mt-1" : "w-40 shrink-0 self-center",
+                        )}
+                    >
+                        <Group className="size-3.5" />
+                        New group
                     </button>
                 )}
             </div>

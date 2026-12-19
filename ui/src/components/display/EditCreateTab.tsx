@@ -432,6 +432,8 @@ const EditCreateTab = memo(
         handleCopyMeasurement,
         handleDeleteMeasurement,
         handleAddMeasurement,
+        handleEditMeasurementGroup,
+        handleRemoveFromGroup,
         handleAddExistNewSpecies,
         handleNewProtein,
         handleEditProtein,
@@ -1151,6 +1153,8 @@ const EditCreateTab = memo(
                                                 onCopyMeasurement={handleCopyMeasurement}
                                                 onDeleteMeasurement={handleDeleteMeasurement}
                                                 onAddMeasurement={handleAddMeasurement}
+                                                onEditGroup={canEdit && !isV1 ? handleEditMeasurementGroup : undefined}
+                                                onRemoveFromGroup={canEdit && !isV1 ? handleRemoveFromGroup : undefined}
                                                 proteinData={proteinData}
                                                 reactantData={reactantData}
                                                 smallMoleculeData={smallMoleculeData}

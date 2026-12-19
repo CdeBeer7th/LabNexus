@@ -30,6 +30,7 @@ export type ModalName =
     | "deleteSpecies"
     | "deleteMeasurement"
     | "addMeasurement"
+    | "measurementGroup"
     | "editEquation"
     | "editParameter"
     | "deleteEquation"

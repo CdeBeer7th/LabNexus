@@ -52,6 +52,8 @@ import ReactantModal, { type ReactantPayload } from "./ReactantModal";
 import AuthorInformationModal, { type AuthorFormData } from "./AuthorInformationModal";
 import EditComplexModal, { type ComplexFormData } from "./EditComplexModal";
 import AddNewMeasurementModal, { type NewMeasurementFormData } from "./AddNewMeasurementModal";
+import MeasurementGroupModal from "./MeasurementGroupModal";
+import type { GroupChange } from "@/utils/measurement-groups";
 
 const EMPTY_ARRAY: never[] = [];
 
@@ -95,6 +97,8 @@ interface ModalRegistryProps {
         selectedMeasurementKey: string | null;
         confirmDeleteMeasurement: () => void;
         confirmCreateMeasurement: (data: NewMeasurementFormData) => void;
+        handleSaveMeasurementGroup: (change: GroupChange) => void;
+        handleDissolveMeasurementGroup: (groupId: string) => void;
     };
     vesselHandlers: {
         handleSaveVessel: (data: VesselData) => void;
@@ -303,6 +307,18 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                         onCreateMeasurement={measurementHandlers.confirmCreateMeasurement}
                         defaultName={modal.modalData.defaultName || ""}
                         sourceVersion={sourceVersion}
+                    />
+                );
+
+            case "measurementGroup":
+                return (
+                    <MeasurementGroupModal
+                        isOpen
+                        closeModal={modal.closeModal}
+                        measurements={Array.isArray(measurements) ? measurements : EMPTY_ARRAY}
+                        groupId={modal.modalData.groupId ?? null}
+                        onSave={measurementHandlers.handleSaveMeasurementGroup}
+                        onUngroup={measurementHandlers.handleDissolveMeasurementGroup}
                     />
                 );
 

@@ -340,6 +340,10 @@ const Canvas = () => {
                         measurementHandlers.handleDeleteMeasurement
                     }
                     handleAddMeasurement={measurementHandlers.handleAddMeasurement}
+                    handleEditMeasurementGroup={
+                        measurementHandlers.handleEditMeasurementGroup
+                    }
+                    handleRemoveFromGroup={measurementHandlers.handleRemoveFromGroup}
                     handleRenameMeasurement={
                         measurementHandlers.handleRenameMeasurement
                     }

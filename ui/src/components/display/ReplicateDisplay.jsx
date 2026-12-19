@@ -4,6 +4,7 @@ import { checkDataTypeUnit } from "@/lib/units";
 import { ChartLine, Trash2, AlertTriangle } from "lucide-react";
 import React, { lazy, memo, Suspense, useMemo, useState } from "react";
 import { formatScientific } from "./EditCreateTab";
+import { useRetained } from "@/hooks/use-retained";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -86,7 +87,8 @@ const fmt = (v) => (Number.isFinite(v) ? formatScientific(v) : "—");
 /** @type {import("react").FC<any>} */
 const ReplicateDisplay = memo(
     ({ replicates, measurementKey, speciesKey, onDeleteReplicate, readOnly }) => {
-        const [selectedReplicate, setSelectedReplicate] = useState(null);
+        const [openReplicate, setSelectedReplicate] = useState(null);
+        const selectedReplicate = useRetained(openReplicate);
 
         const getChartSeries = (replicate) => {
             if (!replicate) return [];
@@ -204,7 +206,7 @@ const ReplicateDisplay = memo(
                 })}
 
                 <Dialog
-                    open={!!selectedReplicate}
+                    open={openReplicate !== null}
                     onOpenChange={(open) => !open && setSelectedReplicate(null)}
                 >
                     <DialogContent size="lg">

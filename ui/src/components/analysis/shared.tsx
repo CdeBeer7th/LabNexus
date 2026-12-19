@@ -1,14 +1,16 @@
 // src/components/analysis/shared.tsx
 // Small building blocks shared by the analysis workbench tabs.
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
+
+import { useLatestRequest } from "@/hooks/use-latest-request";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatNumber } from "@/lib/number-format";
-import { cn } from "@/lib/utils";
+import { NONE, cn } from "@/lib/utils";
 import { fetchDocument, fetchRevision } from "@/utils/enzymeml-api";
 import type { Verdict } from "@/utils/analysis-api";
 
@@ -45,24 +47,28 @@ export function useStoredDocument(fileId: string | null) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const beginLoad = useLatestRequest();
     const reload = useCallback(async () => {
+        const isCurrent = beginLoad();
         if (!fileId) return;
         setLoading(true);
         setError(null);
         try {
             const response = await fetchDocument(fileId);
+            if (!isCurrent()) return;
             setState({
                 doc: response.document as AnyRecord,
                 revision: response.revision,
                 sourceVersion: response.source_version,
             });
         } catch (err) {
+            if (!isCurrent()) return;
             setError(errorMessage(err, "Could not load the document."));
             setState(null);
         } finally {
-            setLoading(false);
+            if (isCurrent()) setLoading(false);
         }
-    }, [fileId]);
+    }, [fileId, beginLoad]);
 
     useEffect(() => {
         setState(null);
@@ -75,6 +81,24 @@ export function useStoredDocument(fileId: string | null) {
     }, [fileId]);
 
     return { state, loading, error, reload, currentRevision };
+}
+
+/** Props for a table row that can be picked by mouse or keyboard. */
+export function selectableRow(selected: boolean, onSelect: () => void) {
+    return {
+        tabIndex: 0,
+        "aria-selected": selected,
+        onClick: onSelect,
+        onKeyDown: (e: KeyboardEvent) => {
+            if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+            e.preventDefault();
+            onSelect();
+        },
+        className: cn(
+            "focus-visible:ring-ring/50 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset",
+            selected && "bg-accent/60",
+        ),
+    };
 }
 
 // ── document lookups ────────────────────────────────────────────────────────
@@ -304,20 +328,19 @@ export function SpeciesSelect({
 }) {
     const shown = kinds ? species.filter((s) => kinds.includes(s.kind)) : species;
     return (
-        <NativeSelect
-            id={id}
-            className="w-full"
-            value={value ?? ""}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.value || null)}
-        >
-            {(allowNone || !value) && <NativeSelectOption value="">{noneLabel}</NativeSelectOption>}
-            {shown.map((s) => (
-                <NativeSelectOption key={s.id} value={s.id}>
-                    {s.name === s.id ? s.id : `${s.name} (${s.id})`}
-                </NativeSelectOption>
-            ))}
-        </NativeSelect>
+        <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? null : v)} disabled={disabled}>
+            <SelectTrigger id={id} className="w-full">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                {(allowNone || !value) && <SelectItem value={NONE}>{noneLabel}</SelectItem>}
+                {shown.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                        {s.name === s.id ? s.id : `${s.name} (${s.id})`}
+                    </SelectItem>
+                ))}
+            </SelectContent>
+        </Select>
     );
 }
 
@@ -347,22 +370,26 @@ export function SubsetPicker({
 
     return (
         <div className="flex flex-col gap-2">
-            <NativeSelect
-                className="w-full sm:w-64"
+            <Select
                 value={mode}
-                disabled={disabled}
-                onChange={(e) => {
-                    const next = e.target.value as typeof mode;
+                onValueChange={(v) => {
+                    const next = v as typeof mode;
                     setMode(next);
                     onChange({ measurementIds: [], groupIds: [] });
                 }}
+                disabled={disabled}
             >
-                <NativeSelectOption value="all">All measurements ({measurements.length})</NativeSelectOption>
-                <NativeSelectOption value="groups" disabled={groups.length === 0}>
-                    Replicate groups{groups.length === 0 ? " (none defined)" : ""}
-                </NativeSelectOption>
-                <NativeSelectOption value="measurements">Individual measurements</NativeSelectOption>
-            </NativeSelect>
+                <SelectTrigger className="w-full sm:w-64">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="all">All measurements ({measurements.length})</SelectItem>
+                    <SelectItem value="groups" disabled={groups.length === 0}>
+                        Replicate groups{groups.length === 0 ? " (none defined)" : ""}
+                    </SelectItem>
+                    <SelectItem value="measurements">Individual measurements</SelectItem>
+                </SelectContent>
+            </Select>
             {mode !== "all" && (
                 <div className="bg-raised max-h-44 overflow-auto rounded-lg border p-2">
                     <div className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">

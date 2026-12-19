@@ -192,6 +192,7 @@ const ExportPage = () => {
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
         })();
         toast.promise(promise, {
             loading: `Exporting as ${formatInfo?.title ?? exportFormat}…`,

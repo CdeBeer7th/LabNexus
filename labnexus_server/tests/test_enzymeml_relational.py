@@ -1163,6 +1163,16 @@ async def test_revision_of_a_just_imported_file_is_zero(client, dbsession) -> No
     revision = (await client.get(f"/api/enzymeml/{file_id}/revision")).json()
     assert revision["revision"] == 1
 
+    # That client's first edit is still based on revision 0. The import is not
+    # somebody else's change, so it must not be refused as stale.
+    response = await client.post(
+        f"/api/enzymeml/{file_id}/batch",
+        params={"base_revision": 0},
+        json={"operations": [_vessel_update("flask")]},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["revision"] == 2
+
 
 # ── per-entity concurrency (base_revision) ──────────────────────────────────
 

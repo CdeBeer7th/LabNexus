@@ -79,7 +79,6 @@ const SpectrometerLinksForDocModal: React.FC<Props> = ({
 
     useEffect(() => {
         if (open) void fetchLinks();
-        else setLinks([]);
     }, [open, fetchLinks]);
 
     const handleDelete = async (linkId: string) => {

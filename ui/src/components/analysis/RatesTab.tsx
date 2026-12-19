@@ -14,27 +14,13 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { extractInitialRates, type InitialRatesRequest, type RateRow, type RateTable } from "@/utils/analysis-api";
 
-import {
-    ErrorBox,
-    MessageList,
-    NumberInput,
-    Section,
-    SERIES_COLORS,
-    SpeciesSelect,
-    Stat,
-    errorMessage,
-    fmt,
-    measurementsOf,
-    speciesOf,
-    type AnalysisDocument,
-    type AnyRecord,
-} from "./shared";
+import { ErrorBox, MessageList, NumberInput, Section, SERIES_COLORS, SpeciesSelect, Stat, errorMessage, fmt, measurementsOf, speciesOf, selectableRow, type AnalysisDocument, type AnyRecord } from "./shared";
 
 const TIME_FACTORS: Record<string, number> = { s: 1, sec: 1, second: 1, min: 60, minute: 60, h: 3600, hr: 3600, hour: 3600 };
 
@@ -188,10 +174,15 @@ export default function RatesTab({ ctx }: { ctx: AnalysisDocument }) {
                     <div className="grid grid-cols-2 gap-3">
                         <Field className="col-span-2">
                             <FieldLabel htmlFor="rates-mode">Mode</FieldLabel>
-                            <NativeSelect id="rates-mode" className="w-full" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                                <NativeSelectOption value="auto">Automatic: longest leading linear window</NativeSelectOption>
-                                <NativeSelectOption value="fixed">Fixed window</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
+                                <SelectTrigger id="rates-mode" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="auto">Automatic: longest leading linear window</SelectItem>
+                                    <SelectItem value="fixed">Fixed window</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         {mode === "fixed" ? (
                             <>
@@ -222,11 +213,16 @@ export default function RatesTab({ ctx }: { ctx: AnalysisDocument }) {
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="rates-tunit">Time unit</FieldLabel>
-                            <NativeSelect id="rates-tunit" className="w-full" value={timeUnit} onChange={(e) => setTimeUnit(e.target.value)}>
-                                <NativeSelectOption value="s">s</NativeSelectOption>
-                                <NativeSelectOption value="min">min</NativeSelectOption>
-                                <NativeSelectOption value="h">h</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={timeUnit} onValueChange={setTimeUnit}>
+                                <SelectTrigger id="rates-tunit" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="s">s</SelectItem>
+                                    <SelectItem value="min">min</SelectItem>
+                                    <SelectItem value="h">h</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                     </div>
                 </Section>
@@ -244,17 +240,27 @@ export default function RatesTab({ ctx }: { ctx: AnalysisDocument }) {
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="rates-direction">Signal during reaction</FieldLabel>
-                            <NativeSelect id="rates-direction" className="w-full" value={direction} onChange={(e) => setDirection(e.target.value as typeof direction)}>
-                                <NativeSelectOption value="decrease">Decreases (NADH consumed)</NativeSelectOption>
-                                <NativeSelectOption value="increase">Increases</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={direction} onValueChange={(v) => setDirection(v as typeof direction)}>
+                                <SelectTrigger id="rates-direction" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="decrease">Decreases (NADH consumed)</SelectItem>
+                                    <SelectItem value="increase">Increases</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="rates-blanks">Blanks</FieldLabel>
-                            <NativeSelect id="rates-blanks" className="w-full" value={blanks} onChange={(e) => setBlanks(e.target.value as typeof blanks)}>
-                                <NativeSelectOption value="auto">Subtract (groups named blank…)</NativeSelectOption>
-                                <NativeSelectOption value="none">Do not subtract</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={blanks} onValueChange={(v) => setBlanks(v as typeof blanks)}>
+                                <SelectTrigger id="rates-blanks" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="auto">Subtract (groups named blank…)</SelectItem>
+                                    <SelectItem value="none">Do not subtract</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="rates-coupling" title="Reporter molecules per reaction event, e.g. 2 NADH : 1 PPi">
@@ -290,16 +296,19 @@ export default function RatesTab({ ctx }: { ctx: AnalysisDocument }) {
                     <div className="grid grid-cols-2 gap-3">
                         <Field className="col-span-2">
                             <FieldLabel htmlFor="rates-psource">Enzyme concentration</FieldLabel>
-                            <NativeSelect
-                                id="rates-psource"
-                                className="w-full"
+                            <Select
                                 value={proteinSource}
-                                onChange={(e) => setProteinSource(e.target.value as typeof proteinSource)}
+                                onValueChange={(v) => setProteinSource(v as typeof proteinSource)}
                             >
-                                <NativeSelectOption value="species">Per well, from a protein's initial value</NativeSelectOption>
-                                <NativeSelectOption value="fixed">One value for every well</NativeSelectOption>
-                                <NativeSelectOption value="none">No normalisation</NativeSelectOption>
-                            </NativeSelect>
+                                <SelectTrigger id="rates-psource" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="species">Per well, from a protein's initial value</SelectItem>
+                                    <SelectItem value="fixed">One value for every well</SelectItem>
+                                    <SelectItem value="none">No normalisation</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         {proteinSource === "species" && (
                             <Field className="col-span-2">
@@ -388,12 +397,10 @@ export default function RatesTab({ ctx }: { ctx: AnalysisDocument }) {
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {shownRows.map((row) => (
-                                            <TableRow
-                                                key={row.measurement_id}
-                                                onClick={() => setSelected(row.measurement_id)}
-                                                className={cn("cursor-pointer", row.measurement_id === selected && "bg-accent/60", row.is_blank && "text-subtle-foreground")}
-                                            >
+                                        {shownRows.map((row) => {
+                                            const pick = selectableRow(row.measurement_id === selected, () => setSelected(row.measurement_id));
+                                            return (
+                                            <TableRow key={row.measurement_id} {...pick} className={cn(pick.className, row.is_blank && "text-subtle-foreground")}>
                                                 <TableCell className="font-data text-xs">{row.name || row.measurement_id}</TableCell>
                                                 <TableCell className="font-data text-xs">{row.is_blank ? "blank" : (row.group_id ?? "—")}</TableCell>
                                                 {varied.map((s) => (
@@ -411,7 +418,8 @@ export default function RatesTab({ ctx }: { ctx: AnalysisDocument }) {
                                                     {row.flags.join("; ")}
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
+                                            );
+                                        })}
                                     </TableBody>
                                 </Table>
                             </div>

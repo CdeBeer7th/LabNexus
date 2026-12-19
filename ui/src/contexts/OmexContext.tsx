@@ -28,6 +28,7 @@ import {
 } from "../utils/enzymeml-diff";
 import { prepareLoadedOmexData } from "../utils/enzymeml-adapter";
 import type { ValidationError } from "../utils/jsonschema-enzymeml-validator";
+import { createValidationScheduler } from "../utils/validation-scheduler";
 import { validateEnzymeMLV1 } from "../types/enzymeml-v1-types";
 import { stripStrendaExtension } from "../utils/strenda";
 import { useAuth } from "./auth-context";
@@ -195,10 +196,14 @@ async function validateOmexData(
         }
         // AJV + the embedded schema and the jsonld expander are loaded on
         // first use so they stay out of the main bundle.
-        const { isJsonLd, getEnzymeMLValidator } = await import(
-            "../utils/jsonschema-enzymeml-validator"
-        );
-        if (isJsonLd(data)) {
+        const { isJsonLd, isSchemaShaped, getEnzymeMLValidator, stripNulls, withoutLdKeywords } =
+            await import("../utils/jsonschema-enzymeml-validator");
+        if (isJsonLd(data) && isSchemaShaped(data)) {
+            // Stored documents already use the schema's field names; their @keys
+            // are only annotations. Expanding them instead would drop fields of
+            // entities added later, which carry no @context of their own.
+            data = stripNulls(withoutLdKeywords(data));
+        } else if (isJsonLd(data)) {
             const { validateEnzymeMLJsonLd } = await import("../utils/jsonld-enzymeml-validator");
             const result = await validateEnzymeMLJsonLd(data);
             return { valid: result.valid, errors: result.errors };
@@ -220,32 +225,6 @@ async function validateOmexData(
     } catch {
         return { valid: false, errors: [{ code: "SCHEMA_VALIDATION_FAILED", message: "Validation failed unexpectedly." }] };
     }
-}
-
-function scheduleValidation(
-    timerRef: { current: ReturnType<typeof setTimeout> | null },
-    data: unknown,
-    version: EnzymeMLVersion,
-    onWarnings: (errors: ValidationError[]) => void,
-) {
-    if (timerRef.current !== null) {
-        clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        // Use the authoritative source version rather than re-detecting from the
-        // data: once loaded, a v1 document is adapted to the internal format
-        // (which carries version "2.0"), so re-detection would misclassify it.
-        validateOmexData(data, version)
-            .then(({ errors }) => {
-                if (errors.length > 0) {
-                    onWarnings(errors);
-                }
-            })
-            .catch(() => {
-                /* ignore */
-            });
-    }, VALIDATION_DEBOUNCE_MS);
 }
 
 export function useOmexShell(): OmexShellContextType {
@@ -388,8 +367,24 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
     const accessLevelRef = useRef<"edit" | "view" | null>(null);
     const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const selectOmexRef = useRef<string | null>(null);
-    const outboundValidationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const peerValidationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // Local edits, peer updates and (re)loads share one scheduler, so whichever
+    // state came last is the one whose warnings are shown. Every path that
+    // replaces the document calls `load`; every path that closes it, `reset`.
+    const validation = useMemo(
+        () =>
+            createValidationScheduler<unknown, EnzymeMLVersion, ValidationError>({
+                // The authoritative source version is passed in rather than
+                // re-detected: once loaded, a v1 document is adapted to the
+                // internal format (which carries version "2.0"), so
+                // re-detection would misclassify it.
+                validate: async (data, version) =>
+                    (await validateOmexData(data, version)).errors,
+                publish: setValidationWarnings,
+                debounceMs: VALIDATION_DEBOUNCE_MS,
+            }),
+        [],
+    );
+    useEffect(() => () => validation.cancel(), [validation]);
     // Authoritative document version, mirrored into a ref so async validation in
     // callbacks (peer WS updates, debounced outbound saves) reads the current
     // value rather than a stale closure.
@@ -462,12 +457,7 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             if (changed) {
                 omexDataRef.current = merged as OmexData;
                 setOmexDataState(merged as OmexData);
-                scheduleValidation(
-                    peerValidationTimerRef,
-                    merged,
-                    sourceVersionRef.current,
-                    setValidationWarnings,
-                );
+                validation.schedule(merged, sourceVersionRef.current);
             }
             if (conflicts.length > 0) {
                 toast.warning(
@@ -729,8 +719,9 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
                 rejectStreakRef.current = 0;
             },
         };
-        // Reads only refs and stable setters, so it is built once.
-    }, []);
+        // Reads only refs, stable setters and the validation scheduler, which
+        // is itself built once — so this is too.
+    }, [validation]);
     // Mount-once cleanup: only fires when the provider itself unmounts (i.e.
     // navigating away from the canvas), not on the connectAttempt/socket
     // churn that happens internally during reconnects — otherwise it would
@@ -771,21 +762,14 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             clearTimeout(saveTimerRef.current);
             saveTimerRef.current = null;
         }
-        if (outboundValidationTimerRef.current !== null) {
-            clearTimeout(outboundValidationTimerRef.current);
-            outboundValidationTimerRef.current = null;
-        }
-        if (peerValidationTimerRef.current !== null) {
-            clearTimeout(peerValidationTimerRef.current);
-            peerValidationTimerRef.current = null;
-        }
         closeSocketConnection(true);
         sync.reset();
+        validation.reset();
         setLoadOrCreateOmex(false);
         setSelectedOmexId(null);
         setOmexDataState(EMPTY_OMEX);
         savedDataRef.current = null;
-    }, [closeSocketConnection, setLoadOrCreateOmex, setSelectedOmexId, sync]);
+    }, [closeSocketConnection, setLoadOrCreateOmex, setSelectedOmexId, sync, validation]);
 
     useEffect(() => {
         bridge.registerDataBridge({ clearData: clearDataState });
@@ -806,12 +790,13 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             }
             closeSocketConnection(true);
             sync.reset();
+            validation.reset();
             setLoadOrCreateOmex(false);
             setSelectedOmexId(null);
             setOmexDataState(EMPTY_OMEX);
             savedDataRef.current = null;
         },
-        [closeSocketConnection, setLoadOrCreateOmex, setSelectedOmexId, sync],
+        [closeSocketConnection, setLoadOrCreateOmex, setSelectedOmexId, sync, validation],
     );
 
     useEffect(() => {
@@ -1048,6 +1033,7 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             setOmexDataState(data as OmexData);
             omexDataRef.current = data as OmexData;
             savedDataRef.current = data as OmexData;
+            validation.load(data, version);
             localStorage.setItem("selected_omex", selectedOmexId);
             // Flipping socketArmed false → true (closeSocketConnection set it
             // false above) is what re-arms the connect effect's guard for
@@ -1069,6 +1055,7 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
         bridge,
         setLoadOrCreateOmex,
         sync,
+        validation,
     ]);
 
     const createNewOmex = useCallback(
@@ -1090,7 +1077,7 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
                     );
                 }
                 const data = await response.json();
-                setOmexDataState({
+                const skeleton: OmexData = {
                     name: omexName,
                     version: "2.0",
                     creators: [],
@@ -1103,7 +1090,9 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
                     equations: [],
                     parameters: [],
                     references: [],
-                });
+                };
+                setOmexDataState(skeleton);
+                validation.load(skeleton, "v2");
                 // This skeleton is built locally and is not guaranteed to match
                 // the document the server just created, so it is not a safe
                 // diff baseline — force the first save to send everything.
@@ -1131,6 +1120,7 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             setLoadOrCreateOmex,
             apiFetch,
             sync,
+            validation,
         ],
     );
 
@@ -1143,6 +1133,9 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
                 setSelectedOmexId(omexId);
                 closeSocketConnection(true);
                 sync.reset();
+                // The previous document's warnings must not sit over this one
+                // while it loads, or stay if it fails to.
+                validation.reset();
 
                 const raw = await fetchOmexData(omexId);
                 // Seed the revision the poll compares against, so a broadcast
@@ -1151,33 +1144,34 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
                 // anyone (revision 1+) is picked up; a 404 (older server) is
                 // treated the same. Only a network failure leaves it null,
                 // which the poll then records silently on its first tick.
-                knownRevisionRef.current = await fetchRevision(omexId)
+                const revision = await fetchRevision(omexId)
                     .then((r) => r.revision)
                     .catch((e: unknown) =>
                         e instanceof EnzymeMLApiError && e.status === 404 ? 0 : null,
                     );
+                // Another file was picked meanwhile; this one must not land on it.
+                if (selectOmexRef.current !== omexId) return;
+                knownRevisionRef.current = revision;
                 const { data, version } = prepareLoadedOmexData(raw);
                 bridge.setSourceVersion(version);
                 setOmexDataState(data as OmexData);
                 omexDataRef.current = data as OmexData;
                 savedDataRef.current = data as OmexData;
-                scheduleValidation(
-                    outboundValidationTimerRef,
-                    data,
-                    version,
-                    setValidationWarnings,
-                );
+                validation.load(data, version);
                 localStorage.setItem("selected_omex", omexId);
                 setSelectedOmexId(omexId);
                 setSocketArmed(true);
                 setLoadOrCreateOmex(true);
             } catch (error) {
+                if (selectOmexRef.current !== omexId) return;
                 console.error("Error selecting OMEX:", error);
                 toast.error("Failed to load file.");
                 throw error;
             } finally {
-                selectOmexRef.current = null;
-                bridge.setIsLoading(false);
+                if (selectOmexRef.current === omexId) {
+                    selectOmexRef.current = null;
+                    bridge.setIsLoading(false);
+                }
             }
         },
         [
@@ -1186,6 +1180,7 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             setSelectedOmexId,
             setLoadOrCreateOmex,
             sync,
+            validation,
         ],
     );
 
@@ -1211,12 +1206,13 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             bridge.setSourceVersion(version);
             setOmexDataState(data as OmexData);
             savedDataRef.current = data as OmexData;
+            validation.load(data, version);
             toast.success("OMEX data has been reset!");
         } catch (error) {
             toast.error("Failed to reset OMEX data.");
             console.error("Error resetting OMEX:", error);
         }
-    }, [bridge]);
+    }, [bridge, validation]);
 
     const handleSync = useCallback(
         (dataOrUpdater: OmexDataUpdater) => {
@@ -1236,19 +1232,14 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
             // pre-batch snapshot and clobbering each other's outbound save.
             omexDataRef.current = resolved;
 
-            scheduleValidation(
-                outboundValidationTimerRef,
-                resolved,
-                sourceVersionRef.current,
-                setValidationWarnings,
-            );
+            validation.schedule(resolved, sourceVersionRef.current);
 
             // One write path whoever else is connected: granular operations,
             // over the socket when it is open, REST batch otherwise.
             const live = socketRef.current?.readyState === WebSocket.OPEN;
             sync.schedule(live ? WS_SAVE_DEBOUNCE_MS : REST_SAVE_DEBOUNCE_MS);
         },
-        [sync, accessLevel],
+        [sync, accessLevel, validation],
     );
 
     const clearValidationWarnings = useCallback(() => setValidationWarnings([]), []);
@@ -1270,13 +1261,8 @@ export const OmexDataProvider = ({ children }: { children: ReactNode }) => {
         setOmexDataState(data as OmexData);
         omexDataRef.current = data as OmexData;
         savedDataRef.current = data as OmexData;
-        scheduleValidation(
-            outboundValidationTimerRef,
-            data,
-            version,
-            setValidationWarnings,
-        );
-    }, [bridge]);
+        validation.load(data, version);
+    }, [bridge, validation]);
 
     // Revision poll: a cheap probe of the server's revision for the open
     // document. If it is ahead of what this client has seen and no local save

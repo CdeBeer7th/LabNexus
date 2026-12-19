@@ -378,6 +378,26 @@ export function isJsonLd(data: unknown): boolean {
     return "@context" in obj || "@type" in obj;
 }
 
+/**
+ * Whether the document uses the schema's own field names (as everything stored
+ * by the server does), as opposed to JSON-LD terms that need expanding first.
+ */
+export function isSchemaShaped(data: unknown): boolean {
+    const doc = data as Record<string, unknown> | null;
+    return typeof doc?.name === "string" && Array.isArray(doc.vessels) && Array.isArray(doc.creators);
+}
+
+/** A copy without JSON-LD keywords (`@context`, `@id`, `@type`) at any depth. */
+export function withoutLdKeywords(node: unknown): unknown {
+    if (Array.isArray(node)) return node.map(withoutLdKeywords);
+    if (!node || typeof node !== "object") return node;
+    return Object.fromEntries(
+        Object.entries(node)
+            .filter(([key]) => !key.startsWith("@"))
+            .map(([key, value]) => [key, withoutLdKeywords(value)]),
+    );
+}
+
 /** Well-known context prefixes for offline JSON-LD expansion. */
 const KNOWN_CONTEXTS: Record<string, string> = {
     "https://schema.org": "https://schema.org/",
@@ -566,6 +586,10 @@ function extractValue(node: unknown): unknown {
     }
     const obj = node as Record<string, unknown>;
     if ("@value" in obj) return obj["@value"];
+    // PyEnzyme's contexts declare every collection as `@container: @list`, which
+    // expands to one wrapper node. It stays a list however many items it holds.
+    const list = obj["@list"] ?? obj["@set"];
+    if (Array.isArray(list)) return list.map(extractValue);
     if ("@id" in obj && Object.keys(obj).filter((k) => k !== "@type").length === 1)
         return obj["@id"];
     return flattenExpandedNode(obj);
@@ -1360,6 +1384,13 @@ export const eml_schema = {
                     default: true,
                     description:
                         "Specifies if this parameter is constant. Default is True.",
+                },
+                fit: {
+                    title: "fit",
+                    type: "boolean",
+                    default: true,
+                    description:
+                        "Whether this parameter should be varied or not in the context of an optimization.",
                 },
                 id: {
                     title: "id",

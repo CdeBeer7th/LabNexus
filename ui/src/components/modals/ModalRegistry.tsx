@@ -5,6 +5,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo } from "react";
 import { Atom, ChartSpline, FileText } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import type { ModalManager } from "@/hooks/use-modal-manager";
+import { ModalPresence } from "./ModalPresence";
 import type {
     Complex,
     Equation,
@@ -64,6 +65,7 @@ const modalLoaders = {
     AddNewMeasurementModal: () => import("./AddNewMeasurementModal"),
     KineticFitModal: () => import("./KineticFitModal"),
     PlateToEnzymeMLModal: () => import("./PlateToEnzymeMLModal"),
+    OpentronsProtocolModal: () => import("./OpentronsProtocolModal"),
 } as const;
 
 const AddExistingSpeciesModal = lazy(modalLoaders.AddExistingSpeciesModal);
@@ -87,6 +89,7 @@ const WarningModal = lazy(modalLoaders.WarningModal);
 const AddNewMeasurementModal = lazy(modalLoaders.AddNewMeasurementModal);
 const KineticFitModal = lazy(modalLoaders.KineticFitModal);
 const PlateToEnzymeMLModal = lazy(modalLoaders.PlateToEnzymeMLModal);
+const OpentronsProtocolModal = lazy(modalLoaders.OpentronsProtocolModal);
 
 let modalsPreloaded = false;
 
@@ -183,6 +186,8 @@ interface ModalRegistryProps {
     handleSaveFileDataConfirm: () => void;
     handleResetConfirm: () => void;
     dataFiles: Workspace["files"];
+    /** Opentrons protocols in the active workspace. */
+    protocolFiles: Workspace["files"];
     sourceVersion: "v1" | "v2";
     /** Current open document id — link target for "Create measurements from file". */
     selectedOmexId?: string | null;
@@ -218,6 +223,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
     handleSaveFileDataConfirm,
     handleResetConfirm,
     dataFiles,
+    protocolFiles,
     sourceVersion,
     selectedOmexId,
     activeWorkspaceId,
@@ -342,7 +348,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
         return `Add ${findMeasurementByKey(rep.measurementKey)?.name} (${rep.measurementKey}) Replicates to ${rep.type} ${rep.speciesName}`;
     }, [plateHandlers.onAddReplicate, findMeasurementByKey]);
 
-    const renderModal = (): React.ReactNode => {
+    const renderModal = (): React.ReactElement<{ isOpen?: boolean; open?: boolean }> | null => {
         if (!active) return null;
 
         switch (active) {
@@ -722,6 +728,16 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                     />
                 );
 
+            case "opentronsProtocol":
+                return (
+                    <OpentronsProtocolModal
+                        isOpen
+                        modalid="opentrons-protocol-modal"
+                        closeModal={modal.closeModal}
+                        fileOptions={protocolFiles}
+                    />
+                );
+
             default:
                 return null;
         }
@@ -735,7 +751,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                 </div>
             }
         >
-            {renderModal()}
+            <ModalPresence modal={renderModal()} />
         </Suspense>
     );
 };

@@ -29,6 +29,7 @@ import { useLatestRef } from "@/hooks/use-latest-ref";
 import EditCreateTab from "../display/EditCreateTab";
 import ModalRegistry from "../modals/ModalRegistry";
 import { ValidationWarningsDrawer } from "../display/ValidationWarningsDrawer";
+import { isOpentronsFile } from "@/utils/opentrons-api";
 import { measurementUnitWarnings } from "@/utils/measurement-unit-warnings";
 import type {
     EnzymeMLDocument,
@@ -280,6 +281,10 @@ const Canvas = () => {
         modal.openModal("plateToEnzymeML");
     }, [modal]);
 
+    const handleAddFromProtocol = useCallback(() => {
+        modal.openModal("opentronsProtocol");
+    }, [modal]);
+
     const handleFitKinetics = useCallback(() => {
         modal.openModal("kineticFit");
     }, [modal]);
@@ -310,6 +315,11 @@ const Canvas = () => {
             []
         );
     }, [activeWs]);
+
+    const protocolFiles = useMemo(
+        () => activeWs?.files?.filter(isOpentronsFile) ?? [],
+        [activeWs],
+    );
 
     // Normalize v2 `creators` / v1 `author` to a single field
     const authorData = doc.creators ?? doc.author;
@@ -358,6 +368,7 @@ const Canvas = () => {
                     onCreateMeasurementsFromFile={handleCreateMeasurementsFromFile}
                     onManagePlateLinks={handleManagePlateLinks}
                     onConvertPlateOnServer={handleConvertPlateOnServer}
+                    onAddFromProtocol={handleAddFromProtocol}
                     onFitKinetics={handleFitKinetics}
                     handleDeleteSpeciesModal={speciesHandlers.handleDeleteSpeciesModal}
                     handleDeleteReplicate={speciesHandlers.handleDeleteReplicate}
@@ -437,6 +448,7 @@ const Canvas = () => {
                 handleSaveFileDataConfirm={handleSaveFileDataConfirm}
                 handleResetConfirm={handleResetConfirm}
                 dataFiles={dataFiles}
+                protocolFiles={protocolFiles}
                 sourceVersion={sourceVersion}
                 selectedOmexId={selectedOmexId}
                 activeWorkspaceId={active_workspace}

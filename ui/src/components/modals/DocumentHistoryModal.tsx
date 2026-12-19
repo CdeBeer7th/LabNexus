@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 
 import {
     Dialog,
@@ -80,6 +81,7 @@ export default function DocumentHistoryModal({
     const [revision, setRevision] = useState(0);
     const [canUndo, setCanUndo] = useState(false);
     const [loading, setLoading] = useState(false);
+    const [failed, setFailed] = useState(false);
     const [busy, setBusy] = useState(false);
 
     const load = useCallback(async () => {
@@ -90,9 +92,10 @@ export default function DocumentHistoryModal({
             setEntries(response.entries);
             setRevision(response.revision);
             setCanUndo(response.can_undo);
+            setFailed(false);
         } catch (error) {
             console.error("Failed to load document history:", error);
-            toast.error("Could not load the edit history.");
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -181,6 +184,8 @@ export default function DocumentHistoryModal({
                         <div className="flex h-32 items-center justify-center">
                             <Spinner className="size-6 text-muted-foreground" />
                         </div>
+                    ) : failed ? (
+                        <LoadError message="The edit history could not be loaded." onRetry={() => void load()} />
                     ) : entries.length === 0 ? (
                         <Empty className="py-10">
                             No changes have been recorded for this document yet.

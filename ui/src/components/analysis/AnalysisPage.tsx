@@ -11,7 +11,7 @@ import { ArrowLeft, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspaces } from "@/contexts/WorkspacesContext";
@@ -148,14 +148,22 @@ export default function AnalysisPage() {
                 </div>
                 <Field className="w-72">
                     <FieldLabel htmlFor="analysis-file">Document</FieldLabel>
-                    <NativeSelect id="analysis-file" className="w-full" value={fileId ?? ""} onChange={(e) => setParam("fileId", e.target.value)} disabled={files.length === 0}>
-                        {files.length === 0 && <NativeSelectOption value="">No EnzymeML v2 documents</NativeSelectOption>}
-                        {files.map((f) => (
-                            <NativeSelectOption key={f.id} value={f.id}>
-                                {f.name}
-                            </NativeSelectOption>
-                        ))}
-                    </NativeSelect>
+                    <Select
+                        value={fileId ?? ""}
+                        onValueChange={(v) => setParam("fileId", v)}
+                        disabled={files.length === 0}
+                    >
+                        <SelectTrigger id="analysis-file" className="w-full">
+                            <SelectValue placeholder="No EnzymeML v2 documents" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {files.map((f) => (
+                                <SelectItem key={f.id} value={f.id}>
+                                    {f.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </Field>
                 <Button variant="outline" size="sm" onClick={() => void stored.reload()} disabled={!fileId || stored.loading}>
                     {stored.loading ? <Spinner /> : <RefreshCw />}

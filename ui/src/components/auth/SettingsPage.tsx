@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 import {
     AlertCircle,
     ArrowLeft,
@@ -440,7 +441,7 @@ function SecurityTab() {
 
 function ConnectedTab() {
     const { associateWithOAuth } = useAuth();
-    const [linkedAccounts, setLinkedAccounts] = useState<Record<string, boolean>>({});
+    const [linkedAccounts, setLinkedAccounts] = useState<Record<string, boolean> | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -452,8 +453,8 @@ function ConnectedTab() {
             const response = await fetch("/auth/user/linked-accounts", {
                 credentials: "include",
             });
-            const data = await response.json();
-            setLinkedAccounts(data);
+            if (!response.ok) throw new Error("Failed to fetch linked accounts");
+            setLinkedAccounts(await response.json());
         } catch {
             toast.error("Failed to fetch linked accounts");
         } finally {
@@ -492,6 +493,14 @@ function ConnectedTab() {
                     <Skeleton className="h-14 rounded-lg" />
                     <Skeleton className="h-14 rounded-lg" />
                 </div>
+            ) : linkedAccounts === null ? (
+                <LoadError
+                    message="Your connected accounts could not be loaded."
+                    onRetry={() => {
+                        setLoading(true);
+                        void fetchLinkedAccounts();
+                    }}
+                />
             ) : (
                 <div className="flex flex-col gap-2">
                     {PROVIDERS.filter((p) => p.name in linkedAccounts).map((p) => {

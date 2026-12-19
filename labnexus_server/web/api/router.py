@@ -9,6 +9,7 @@ from labnexus_server.web.api import (
     kinetics,
     messaging,
     monitoring,
+    opentrons,
     pyprobe,
     rest,
     spectrometers,
@@ -43,6 +44,12 @@ api_router.include_router(
     kinetics.router,
     prefix="/api",
     tags=["api", "kinetics"],
+    dependencies=[Depends(require_captcha_valid)],
+)
+api_router.include_router(
+    opentrons.router,
+    prefix="/api",
+    tags=["api", "opentrons"],
     dependencies=[Depends(require_captcha_valid)],
 )
 api_router.include_router(

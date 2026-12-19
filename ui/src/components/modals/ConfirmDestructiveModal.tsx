@@ -97,7 +97,7 @@ const ConfirmDestructiveModal = memo(function ConfirmDestructiveModal({
     const gateText = severity === "cascading" ? (confirmText ?? object?.name ?? "") : "";
     const [typed, setTyped] = useState("");
     useEffect(() => {
-        if (!isOpen) setTyped("");
+        if (isOpen) setTyped("");
     }, [isOpen]);
     const gateSatisfied = !gateText || typed.trim() === gateText;
 

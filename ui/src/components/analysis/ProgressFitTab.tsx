@@ -11,7 +11,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
@@ -94,11 +94,16 @@ export default function ProgressFitTab({ ctx }: { ctx: AnalysisDocument }) {
                     <div className="grid grid-cols-2 gap-3">
                         <Field className="col-span-2">
                             <FieldLabel htmlFor="pfit-weight">Weighting</FieldLabel>
-                            <NativeSelect id="pfit-weight" className="w-full" value={weighting} onChange={(e) => setWeighting(e.target.value as typeof weighting)}>
-                                <NativeSelectOption value="none">None</NativeSelectOption>
-                                <NativeSelectOption value="series_range">By series range</NativeSelectOption>
-                                <NativeSelectOption value="replicate">By replicate scatter (group)</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={weighting} onValueChange={(v) => setWeighting(v as typeof weighting)}>
+                                <SelectTrigger id="pfit-weight" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="none">None</SelectItem>
+                                    <SelectItem value="series_range">By series range</SelectItem>
+                                    <SelectItem value="replicate">By replicate scatter (group)</SelectItem>
+                                </SelectContent>
+                            </Select>
                             <FieldDescription>Replicate weighting needs replicate groups (apply a plate design first).</FieldDescription>
                         </Field>
                         <Field>

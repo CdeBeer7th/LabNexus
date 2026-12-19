@@ -1,5 +1,6 @@
 import {
     ArrowRightLeft,
+    Bot,
     ChevronDown,
     CircleCheck,
     ClipboardPaste,
@@ -30,6 +31,8 @@ import SpectrometerSummary, {
 } from "./SpectrometerSummary";
 import type { UnifiedPlateReaderOutput } from "@/types/spectrometer";
 import { apiFetch } from "../../utils/api-fetch";
+import { isOpentronsFile } from "../../utils/opentrons-api";
+import { ProtocolImport } from "../opentrons/ProtocolImport";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -47,7 +50,7 @@ import { cn } from "@/lib/utils";
 const loadSchemaValidator = () => import("../../utils/jsonschema-enzymeml-validator");
 const loadJsonLdValidator = () => import("../../utils/jsonld-enzymeml-validator");
 
-type ImportTab = "v2" | "v1" | "spec";
+type ImportTab = "v2" | "v1" | "spec" | "opentrons";
 
 const V1_TYPES = new Set([
     "enzymeml",
@@ -372,7 +375,7 @@ const ImportPage = () => {
         }
     };
 
-    const upload_enzymeml_json = async (formData: FormData) => {
+    const upload_enzymeml_json = async (formData: FormData): Promise<boolean> => {
         setJsonLoading(true);
 
         // --- 1. Parse & validate ---
@@ -384,14 +387,14 @@ const ImportPage = () => {
         } catch {
             toast.error("Could not parse the file as JSON. Check for syntax errors.");
             setJsonLoading(false);
-            return;
+            return false;
         }
 
         const result = validateEnzymeMLV1(parsed);
         if (!result.valid) {
             setV1Errors([result.error]);
             setJsonLoading(false);
-            return;
+            return false;
         }
         setV1Errors([]);
 
@@ -412,8 +415,9 @@ const ImportPage = () => {
         });
         try {
             await promise;
+            return true;
         } catch {
-            /* handled by toast */
+            return false; // reported by the toast
         } finally {
             setJsonLoading(false);
         }
@@ -447,7 +451,8 @@ const ImportPage = () => {
         const blob = new Blob([trimmed], { type: "application/json" });
         const formData = new FormData();
         formData.append("file", blob, jsonname);
-        await upload_enzymeml_json(formData);
+        // Keep the pasted text when the upload fails, so it can be sent again.
+        if (!(await upload_enzymeml_json(formData))) return;
         setJsonPaste("");
         setV1Errors([]);
     };
@@ -1110,6 +1115,7 @@ const ImportPage = () => {
         { id: "v2", label: "EnzymeML v2" },
         { id: "v1", label: "EnzymeML v1" },
         { id: "spec", label: "Spectrophotometric" },
+        { id: "opentrons", label: "Opentrons" },
     ];
 
     return (
@@ -1118,7 +1124,8 @@ const ImportPage = () => {
                 <div className="flex flex-col gap-2">
                     <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Import data</h1>
                     <p className="text-muted-foreground text-sm leading-relaxed">
-                        Add an EnzymeML document, or a plate-reader export to parse into measurements.
+                        Add an EnzymeML document, a plate-reader export to parse into measurements, or an
+                        Opentrons protocol.
                         We recommend <span className="text-foreground font-medium">EnzymeML v2</span> —
                         the current standard with schema validation.
                     </p>
@@ -1133,7 +1140,7 @@ const ImportPage = () => {
                             aria-selected={tab === t.id}
                             onClick={() => setTab(t.id)}
                             className={cn(
-                                "h-9 flex-1 rounded-lg text-sm font-semibold transition-colors",
+                                "h-9 min-w-0 flex-1 truncate rounded-lg px-1 text-sm font-semibold transition-colors",
                                 tab === t.id ? "bg-card text-foreground shadow-card" : "text-muted-foreground hover:text-foreground",
                             )}
                         >
@@ -1143,7 +1150,9 @@ const ImportPage = () => {
                 </div>
 
                 <div key={tab} className="animate-in fade-in slide-in-from-bottom-1 duration-200">
-                    {tab === "v2" ? v2Tab : tab === "v1" ? v1Tab : specTab}
+                    {tab === "v2" ? v2Tab : tab === "v1" ? v1Tab : tab === "spec" ? specTab : (
+                        <ProtocolImport key={active_workspace} workspaceId={active_workspace} />
+                    )}
                 </div>
             </div>
 
@@ -1158,7 +1167,7 @@ const ImportPage = () => {
                         workspaceFiles.slice(0, 8).map((f) => {
                             const v2 = isV2Doc(f);
                             const v1 = isV1Doc(f);
-                            const Icon = v2 || v1 ? ((f.type ?? "").includes("JSON") ? FileJson : FileArchive) : Table2;
+                            const Icon = v2 || v1 ? ((f.type ?? "").includes("JSON") ? FileJson : FileArchive) : isOpentronsFile(f) ? Bot : Table2;
                             return (
                                 <div
                                     key={f.id}

@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NONE } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EnzymeMLApiError } from "@/utils/enzymeml-api";
@@ -213,27 +214,41 @@ export default function TableImportTab({ ctx }: { ctx: AnalysisDocument }) {
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <Field>
                             <FieldLabel htmlFor="ti-time">Time column</FieldLabel>
-                            <NativeSelect id="ti-time" className="w-full" value={timeColumn} onChange={(e) => setTimeColumn(e.target.value)}>
-                                <NativeSelectOption value="">choose…</NativeSelectOption>
-                                {columns.map((c) => (
-                                    <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
-                                ))}
-                            </NativeSelect>
+                            <Select value={timeColumn} onValueChange={setTimeColumn}>
+                                <SelectTrigger id="ti-time" className="w-full">
+                                    <SelectValue placeholder="choose…" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {columns.map((c) => (
+                                        <SelectItem key={c} value={c}>{c}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <Field>
                             <FieldLabel htmlFor="ti-tunit">Time unit</FieldLabel>
-                            <NativeSelect id="ti-tunit" className="w-full" value={timeUnit} onChange={(e) => setTimeUnit(e.target.value)}>
-                                <NativeSelectOption value="s">s</NativeSelectOption>
-                                <NativeSelectOption value="min">min</NativeSelectOption>
-                                <NativeSelectOption value="h">h</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={timeUnit} onValueChange={setTimeUnit}>
+                                <SelectTrigger id="ti-tunit" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="s">s</SelectItem>
+                                    <SelectItem value="min">min</SelectItem>
+                                    <SelectItem value="h">h</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <Field className="col-span-2">
                             <FieldLabel htmlFor="ti-shape">The other columns are</FieldLabel>
-                            <NativeSelect id="ti-shape" className="w-full" value={shape} onChange={(e) => setShape(e.target.value as typeof shape)}>
-                                <NativeSelectOption value="measurements">One measurement each (e.g. wells A01, B01 …) of one species</NativeSelectOption>
-                                <NativeSelectOption value="species">One species each (e.g. 3PG, 2PG, PEP)</NativeSelectOption>
-                            </NativeSelect>
+                            <Select value={shape} onValueChange={(v) => setShape(v as typeof shape)}>
+                                <SelectTrigger id="ti-shape" className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="measurements">One measurement each (e.g. wells A01, B01 …) of one species</SelectItem>
+                                    <SelectItem value="species">One species each (e.g. 3PG, 2PG, PEP)</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </Field>
                     </div>
 
@@ -252,11 +267,16 @@ export default function TableImportTab({ ctx }: { ctx: AnalysisDocument }) {
                                 </Field>
                                 <Field>
                                     <FieldLabel htmlFor="ti-dtype">Data type</FieldLabel>
-                                    <NativeSelect id="ti-dtype" className="w-full" value={dataType} onChange={(e) => setDataType(e.target.value)}>
-                                        {DATA_TYPES.map((t) => (
-                                            <NativeSelectOption key={t} value={t}>{t}</NativeSelectOption>
-                                        ))}
-                                    </NativeSelect>
+                                    <Select value={dataType} onValueChange={setDataType}>
+                                        <SelectTrigger id="ti-dtype" className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {DATA_TYPES.map((t) => (
+                                                <SelectItem key={t} value={t}>{t}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                                 <Field>
                                     <FieldLabel htmlFor="ti-unit">Unit</FieldLabel>
@@ -280,21 +300,37 @@ export default function TableImportTab({ ctx }: { ctx: AnalysisDocument }) {
                             <div className="grid grid-cols-2 gap-3">
                                 <Field>
                                     <FieldLabel htmlFor="ti-mcol">Split into measurements by</FieldLabel>
-                                    <NativeSelect id="ti-mcol" className="w-full" value={measurementColumn} onChange={(e) => setMeasurementColumn(e.target.value)}>
-                                        <NativeSelectOption value="">— one measurement —</NativeSelectOption>
-                                        {columns.filter((c) => c !== timeColumn).map((c) => (
-                                            <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
-                                        ))}
-                                    </NativeSelect>
+                                    <Select
+                                        value={measurementColumn || NONE}
+                                        onValueChange={(v) => setMeasurementColumn(v === NONE ? "" : v)}
+                                    >
+                                        <SelectTrigger id="ti-mcol" className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value={NONE}>— one measurement —</SelectItem>
+                                            {columns.filter((c) => c !== timeColumn).map((c) => (
+                                                <SelectItem key={c} value={c}>{c}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                                 <Field>
                                     <FieldLabel htmlFor="ti-gcol">Replicate group column</FieldLabel>
-                                    <NativeSelect id="ti-gcol" className="w-full" value={groupColumn} onChange={(e) => setGroupColumn(e.target.value)}>
-                                        <NativeSelectOption value="">— none —</NativeSelectOption>
-                                        {columns.filter((c) => c !== timeColumn).map((c) => (
-                                            <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>
-                                        ))}
-                                    </NativeSelect>
+                                    <Select
+                                        value={groupColumn || NONE}
+                                        onValueChange={(v) => setGroupColumn(v === NONE ? "" : v)}
+                                    >
+                                        <SelectTrigger id="ti-gcol" className="w-full">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value={NONE}>— none —</SelectItem>
+                                            {columns.filter((c) => c !== timeColumn).map((c) => (
+                                                <SelectItem key={c} value={c}>{c}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </Field>
                             </div>
                             <div className="overflow-x-auto rounded-lg border">
@@ -316,11 +352,19 @@ export default function TableImportTab({ ctx }: { ctx: AnalysisDocument }) {
                                                     <TableCell className="font-data text-xs">{c}</TableCell>
                                                     <TableCell><Input list="ti-species" value={spec.species_id} onChange={(e) => set({ species_id: e.target.value })} className="h-8 text-xs" /></TableCell>
                                                     <TableCell>
-                                                        <NativeSelect size="sm" value={spec.data_type} onChange={(e) => set({ data_type: e.target.value })}>
-                                                            {DATA_TYPES.map((t) => (
-                                                                <NativeSelectOption key={t} value={t}>{t}</NativeSelectOption>
-                                                            ))}
-                                                        </NativeSelect>
+                                                        <Select
+                                                            value={spec.data_type}
+                                                            onValueChange={(v) => set({ data_type: v })}
+                                                        >
+                                                            <SelectTrigger size="sm">
+                                                                <SelectValue />
+                                                            </SelectTrigger>
+                                                            <SelectContent>
+                                                                {DATA_TYPES.map((t) => (
+                                                                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                                                                ))}
+                                                            </SelectContent>
+                                                        </Select>
                                                     </TableCell>
                                                     <TableCell><Input value={spec.unit} onChange={(e) => set({ unit: e.target.value })} className="h-8 w-24 text-xs" /></TableCell>
                                                 </TableRow>

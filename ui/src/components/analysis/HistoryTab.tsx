@@ -7,8 +7,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Download, Eye, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLatestRequest } from "@/hooks/use-latest-request";
+
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { NONE } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
@@ -42,27 +45,33 @@ export default function HistoryTab({ ctx }: { ctx: AnalysisDocument }) {
     const [open, setOpen] = useState<AnalysisFull | null>(null);
     const [confirm, setConfirm] = useState<string | null>(null);
 
+    const beginLoad = useLatestRequest();
+    const beginView = useLatestRequest();
     const load = useCallback(async () => {
+        const isCurrent = beginLoad();
         setLoading(true);
         setError(null);
         try {
-            setRows(await listAnalyses(fileId, kind || undefined));
+            const listed = await listAnalyses(fileId, kind || undefined);
+            if (isCurrent()) setRows(listed);
         } catch (err) {
-            setError(errorMessage(err, "Could not list the stored analyses."));
+            if (isCurrent()) setError(errorMessage(err, "Could not list the stored analyses."));
         } finally {
-            setLoading(false);
+            if (isCurrent()) setLoading(false);
         }
-    }, [fileId, kind]);
+    }, [fileId, kind, beginLoad]);
 
     useEffect(() => {
         void load();
     }, [load, analysesVersion]);
 
     const view = async (id: string) => {
+        const isCurrent = beginView();
         try {
-            setOpen(await fetchAnalysis(fileId, id));
+            const analysis = await fetchAnalysis(fileId, id);
+            if (isCurrent()) setOpen(analysis);
         } catch (err) {
-            toast.error(errorMessage(err, "Could not read the analysis."));
+            if (isCurrent()) toast.error(errorMessage(err, "Could not read the analysis."));
         }
     };
 
@@ -70,7 +79,7 @@ export default function HistoryTab({ ctx }: { ctx: AnalysisDocument }) {
         try {
             await deleteAnalysis(fileId, id);
             setConfirm(null);
-            if (open?.id === id) setOpen(null);
+            setOpen((prev) => (prev?.id === id ? null : prev));
             await load();
             toast.success("Analysis deleted.");
         } catch (err) {
@@ -85,12 +94,20 @@ export default function HistoryTab({ ctx }: { ctx: AnalysisDocument }) {
                 description="Newest first. The revision is the document version the analysis read or wrote."
                 actions={
                     <>
-                        <NativeSelect value={kind} onChange={(e) => setKind(e.target.value as AnalysisKind | "")}>
-                            <NativeSelectOption value="">All kinds</NativeSelectOption>
-                            {Object.entries(ANALYSIS_KIND_LABELS).map(([k, v]) => (
-                                <NativeSelectOption key={k} value={k}>{v}</NativeSelectOption>
-                            ))}
-                        </NativeSelect>
+                        <Select
+                            value={kind || NONE}
+                            onValueChange={(v) => setKind(v === NONE ? "" : (v as AnalysisKind))}
+                        >
+                            <SelectTrigger>
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value={NONE}>All kinds</SelectItem>
+                                {Object.entries(ANALYSIS_KIND_LABELS).map(([k, v]) => (
+                                    <SelectItem key={k} value={k}>{v}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                         <Button variant="outline" size="icon-sm" onClick={() => void load()} title="Refresh">
                             {loading ? <Spinner /> : <RefreshCw />}
                         </Button>
@@ -98,7 +115,7 @@ export default function HistoryTab({ ctx }: { ctx: AnalysisDocument }) {
                 }
             >
                 <ErrorBox>{error}</ErrorBox>
-                {rows.length === 0 && !loading ? (
+                {rows.length === 0 && !loading && !error ? (
                     <p className="text-subtle-foreground text-xs">Nothing stored yet.</p>
                 ) : (
                     <div className="max-h-[32rem] overflow-auto rounded-lg border">

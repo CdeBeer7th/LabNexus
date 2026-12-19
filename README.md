@@ -81,13 +81,14 @@ flowchart TB
 11. [EnzymeML equations, reactions, and parameters (v2)](#enzymeml-equations-reactions-and-parameters-v2)
 12. [Relational EnzymeML storage](#relational-enzymeml-storage)
 13. [Plate reader / spectrometer parsing](#plate-reader--spectrometer-parsing)
-14. [API reference](#api-reference)
-15. [Migrations](#migrations)
-16. [Testing](#testing)
-17. [Pre-commit hooks](#pre-commit-hooks)
-18. [Continuous integration](#continuous-integration)
-19. [Tech Stack](#tech-stack)
-20. [Glossary](#glossary)
+14. [Opentrons protocols](#opentrons-protocols)
+15. [API reference](#api-reference)
+16. [Migrations](#migrations)
+17. [Testing](#testing)
+18. [Pre-commit hooks](#pre-commit-hooks)
+19. [Continuous integration](#continuous-integration)
+20. [Tech Stack](#tech-stack)
+21. [Glossary](#glossary)
 
 ---
 
@@ -1305,6 +1306,8 @@ full list; see [Required secrets](#required-secrets) and
 | `LABNEXUS_SERVER_WORKERS_COUNT` | `1` (`4` via `compose.yml`) | Gunicorn worker processes — see [Sizing the API and static tiers](#sizing-the-api-and-static-tiers) |
 | `LABNEXUS_SERVER_RELOAD` | `false` | Uvicorn autoreload (dev only; incompatible with Gunicorn) |
 | `LABNEXUS_SERVER_REDIS_URL` | `None` (`redis://valkey:6379/0` via `compose.yml`) | Valkey URL for the cross-worker WebSocket backplane, presence and shared counters. **Required when `WORKERS_COUNT > 1`** (startup refuses otherwise) — see [Cross-worker backplane](#cross-worker-backplane-startup-guard-and-revision-poll) |
+| `LABNEXUS_SERVER_OPENTRONS_SIMULATOR_URL` | `None` (`unix:/run/opentrons/simulator.sock` via `compose.yml`) | Protocol simulator, `unix:/path` or `http://host:port`. Unset, protocols are stored but stay unverified — see [Opentrons protocols](#opentrons-protocols) |
+| `LABNEXUS_SERVER_OPENTRONS_SIMULATOR_TIMEOUT` | `100` | Seconds the API waits for a verdict |
 | `LABNEXUS_SERVER_PRESENCE_TTL` | `45` | Seconds a viewer's presence entry lives without a heartbeat (heartbeat runs at a third of this) |
 | `LABNEXUS_SERVER_REVISION_POLL_INTERVAL` | `10` | Intended interval for the client's document-revision probes. **Not currently read**: the client polls every 5 s (`REVISION_POLL_MS` in `OmexContext.tsx`) |
 | `LABNEXUS_SERVER_ENVIRONMENT` | `dev` | `dev` enables `/devdocs`; anything else is treated as production |
@@ -2143,6 +2146,44 @@ Until a document is converted its blob stays authoritative and every
 whole-document endpoint keeps working unchanged.
 
 
+## Opentrons protocols
+
+The **Opentrons** tab of the Import page accepts Python protocols (OT-2 and Flex)
+and Protocol Designer JSON, with custom labware definitions if needed. Each upload
+is simulated in a sandboxed container
+([`deploy/opentrons`](deploy/opentrons/README.md)) and gets a verdict:
+
+| Verdict | Meaning | Usable in a document |
+|---------|---------|----------------------|
+| Valid | Runs to the end in the simulator | Yes |
+| Invalid | Fails; the error and line are shown | No |
+| Unverified | Could not be checked (simulator unavailable, or a newer API level) | Only with well contents |
+
+The report shows metadata, parameters, liquids, deck, pipettes and the final
+contents of every well, calculated from the simulated pipetting. It appears after
+upload, under **View protocol** in My Files, and when adding to a document.
+
+**From protocol** on the Canvas, or **Use in a document** on the report, adds any
+combination of vessels (one per plate), species (one per liquid) and measurements
+(one per filled well). Each plate and liquid can be something new, an existing entry
+of the document, or left out; one with the name of an existing entry reuses it.
+
+Names are editable and start as the protocol's own: the declared liquid name or
+labware label, else the variable holding the well or labware (`enzyme = rack["A1"]`
+becomes `enzyme`), else the position. Protocols uploaded before variable names were
+read need **Check again** once.
+
+Initial concentrations are calculated when the stock concentration is given. Only v2
+documents are supported. Readings, pH and reactions are not in a protocol and have
+to be added separately. The protocol file is linked to the document and included
+in its OMEX export.
+
+Limits: runtime parameters use their default values, and evaporation, dead volume
+and pipetting error are not modelled.
+
+Code: `labnexus_server/opentrons_bridge/` (client, liquid tracking, report,
+mapping), `labnexus_server/web/api/opentrons/`, `ui/src/components/opentrons/`.
+
 ## Plate reader / spectrometer parsing
 
 The `labnexus_server/web/api/spectrometers/` module implements a structured pipeline for importing microplate reader instrument exports. Uploads are stored as [`UnifiedPlateReaderOutput`](labnexus_server/web/api/spectrometers/structured_schema.py) JSON alongside the raw file binary, then displayed in the `SpectrometerSummary` UI on the **My Files** page.
@@ -2378,6 +2419,11 @@ Primary handlers: [`rest/views.py`](labnexus_server/web/api/rest/views.py). All 
 | `GET` | `/api/files/spectrometer/{file_id}` | Retrieve stored structured data for a spectrometer file |
 | `PUT` | `/api/files/spectrometer/{file_id}` | Replace stored structured data (edit access required) |
 | `DELETE` | `/api/files/spectrometer/{file_id}` | Delete a spectrometer file and its stored data (edit access required) |
+| `POST` | `/api/files/opentrons/upload` | Store a protocol (and optional custom labware), simulate it and return the report; see [Opentrons protocols](#opentrons-protocols) |
+| `GET` | `/api/files/opentrons/{file_id}` | Stored report of a protocol |
+| `POST` | `/api/files/opentrons/{file_id}/verify` | Simulate again and update the report (edit access required) |
+| `POST` | `/api/files/opentrons/{file_id}/enzymeml` | Preview the EnzymeML v2 content, nothing is saved |
+| `POST` | `/api/files/opentrons/{file_id}/document` | Create a v2 document, or add to the one in `omex_file_id` as a single revision |
 | `POST` | `/api/files/getplatedata` | Processed plate time-series (legacy `tecanSpark` handler) |
 | `GET` | `/api/files/getrawjson` | Raw spreadsheet as JSON (`file_id` UUID) |
 | `POST` | `/api/files/spectrometer/activewells` | Active well/column headers |
@@ -2489,7 +2535,8 @@ v2 document from a v1 source and saves it as a **new** file, leaving the origina
 ```mermaid
 flowchart LR
     LOAD[fetchOmexData v1 file] --> INTERNAL[v1ToInternal]
-    INTERNAL --> ANALYZE[analyzeConversionRequirements]
+    INTERNAL --> IDS[normalizeV1Identifiers]
+    IDS --> ANALYZE[analyzeConversionRequirements]
     ANALYZE -->|blocking issues| RESOLVE[User assigns vessels / creators in ConvertPage]
     RESOLVE --> ANALYZE
     ANALYZE -->|clear| BUILD[internalToV2]
@@ -2501,10 +2548,15 @@ flowchart LR
 
 - **Blocking prerequisites** — [`analyzeConversionRequirements`](ui/src/utils/v1-to-v2-convert.ts) flags
   anything v2 requires that v1 doesn't guarantee: every protein/small molecule/complex needs a
-  `vessel_id`, and the document needs at least one creator with a first name, last name, and email.
+  `vessel_id` naming an existing vessel, every vessel needs a volume and unit, and the document needs
+  at least one creator with a first name, last name, and email.
   `ConvertPage` renders these as inline fix-it forms (assign an existing vessel, create a new one,
   fill in creator fields) and disables the Convert button until `analyzeConversionRequirements`
   returns no issues.
+- **Identifiers** — [`normalizeV1Identifiers`](ui/src/utils/v1-normalize-ids.ts) gives every entity the
+  unique `id` and the `name` v2 requires. Existing ids are kept; a missing one falls back to the v1 dict
+  key and otherwise is generated (`p0`, `s1`, …), as is a duplicate (proteins, small molecules and
+  complexes share one id space). Every reference is rewritten to match.
 - **Automatic transformations** — handled by [`internalToV2`](ui/src/utils/enzymeml-adapter.ts), same
   function the live editor uses to normalize v1 data for display:
   - **Replicate expansion** — v2 has no replicate concept (one data series per species per
@@ -2517,9 +2569,14 @@ flowchart LR
     `mmol`/`ml`/`mg`) recognizes them for chart/unit conversion after the round-trip.
   - **Parameter consolidation** — v1's document-level and inline-per-reaction kinetic parameters are
     merged into v2's single top-level parameter list, with each reaction's equation re-linked to its
-    parameters by name.
+    parameters by name. Reactions that use one name for different values keep both: the later one is
+    renamed (`Km_r1`), in its equation too.
+  - **Schema conformance** — nulls, non-numeric points and values outside v2's vocabulary (the v1 data
+    types `feed`/`biomass`, pH outside 0–14) are left out rather than exported. Each change made to a
+    particular document is listed on the page. `npm run check:convert` (in `ui/`) checks all of this
+    against the v2 schema; pass it v1 JSON files to check those as well.
   - Defaults are filled in for fields v2 requires but v1 doesn't always set (`reversible` on
-    reactions, modifier `role`), and v1's "reactants"/"educts" collections are renamed to v2's "small
+    reactions, and modifier `role` where v1's SBO term does not give it), and v1's "reactants"/"educts" collections are renamed to v2's "small
     molecules"/"reactants" — same data, new vocabulary.
 - **Double validation** — the built document is validated client-side against the v2 JSON schema
   ([`getEnzymeMLValidator`](ui/src/utils/jsonschema-enzymeml-validator.ts)) before the network call;

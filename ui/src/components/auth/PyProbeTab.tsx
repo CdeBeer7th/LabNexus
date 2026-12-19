@@ -9,6 +9,7 @@ import {
     TriangleAlert,
 } from "lucide-react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -207,6 +208,7 @@ export function PyProbeTab() {
     const { user, apiFetch } = useAuth();
 
     const [tokens, setTokens] = useState<PyProbeToken[]>([]);
+    const [failed, setFailed] = useState(false);
     const [loading, setLoading] = useState(true);
     const [name, setName] = useState("");
     const [expiresInDays, setExpiresInDays] = useState("90");
@@ -221,7 +223,9 @@ export function PyProbeTab() {
             });
             if (!response.ok) throw new Error("Failed to load tokens");
             setTokens((await response.json()) as PyProbeToken[]);
+            setFailed(false);
         } catch {
+            setFailed(true);
             toast.error("Failed to load pyProbe tokens");
         } finally {
             setLoading(false);
@@ -374,6 +378,8 @@ export function PyProbeTab() {
                             <div className="flex justify-center py-8">
                                 <Loader2 className="size-8 animate-spin text-muted-foreground" />
                             </div>
+                        ) : failed && tokens.length === 0 ? (
+                            <LoadError message="Your tokens could not be loaded." onRetry={() => void loadTokens()} />
                         ) : tokens.length === 0 ? (
                             <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
                                 No pyProbe tokens yet. Create one above to connect a

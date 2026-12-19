@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { AlertCircle } from "lucide-react";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 
 const VIEWER_HEIGHT = 300;
@@ -198,8 +199,9 @@ const MolViewer = ({ pdbId, pdbIds = EMPTY_IDS, inchi, inchiKeys = EMPTY_IDS, sm
         };
     }, [selectedId, selectedType]);
 
-    const handleTypeChange = (e) => {
-        const newType = e.target.value;
+    // Inside a form, Select can report "" while its options are being replaced.
+    const handleTypeChange = (newType) => {
+        if (!newType) return;
         setSelectedType(newType);
         // Set the first available ID for the new type
         if (newType === "pdb" && availablePdbIds.length > 0) {
@@ -211,8 +213,8 @@ const MolViewer = ({ pdbId, pdbIds = EMPTY_IDS, inchi, inchiKeys = EMPTY_IDS, sm
         }
     };
 
-    const handleIdChange = (e) => {
-        setSelectedId(e.target.value);
+    const handleIdChange = (id) => {
+        if (id) setSelectedId(id);
     };
 
     const currentOptions =
@@ -231,28 +233,30 @@ const MolViewer = ({ pdbId, pdbIds = EMPTY_IDS, inchi, inchiKeys = EMPTY_IDS, sm
             {showControls && (
                 <div className="flex flex-wrap gap-2 items-center">
                     {showTypeSelector && (
-                        <select
-                            value={selectedType}
-                            onChange={handleTypeChange}
-                            className="border border-input rounded-md px-2 py-1 text-sm bg-background"
-                        >
-                            {hasPdbIds && <option value="pdb">PDB</option>}
-                            {hasSmiles && <option value="smiles">SMILES</option>}
-                            {hasInchiKeys && <option value="inchi">InChI Key</option>}
-                        </select>
+                        <Select value={selectedType ?? ""} onValueChange={handleTypeChange}>
+                            <SelectTrigger size="sm" aria-label="Structure source">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {hasPdbIds && <SelectItem value="pdb">PDB</SelectItem>}
+                                {hasSmiles && <SelectItem value="smiles">SMILES</SelectItem>}
+                                {hasInchiKeys && <SelectItem value="inchi">InChI Key</SelectItem>}
+                            </SelectContent>
+                        </Select>
                     )}
                     {showIdSelector && (
-                        <select
-                            value={selectedId || ""}
-                            onChange={handleIdChange}
-                            className="border border-input rounded-md px-2 py-1 text-sm bg-background flex-1 min-w-0"
-                        >
-                            {currentOptions.map((id) => (
-                                <option key={id} value={id}>
-                                    {id}
-                                </option>
-                            ))}
-                        </select>
+                        <Select value={selectedId || ""} onValueChange={handleIdChange}>
+                            <SelectTrigger size="sm" aria-label="Structure" className="min-w-0 flex-1">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {currentOptions.map((id) => (
+                                    <SelectItem key={id} value={id}>
+                                        {id}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     )}
                 </div>
             )}

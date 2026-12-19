@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Copy, Loader2, ShieldCheck, ShieldOff, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 
 import { useAuth, type MFAStatus, type TOTPSetupData } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
@@ -65,11 +66,13 @@ export function MFATab() {
     // Backup codes reveal (shown once after setup or regen)
     const [backupCodesReveal, setBackupCodesReveal] = useState<string[] | null>(null);
 
-    useEffect(() => {
+    const loadStatus = () =>
         getMfaStatus()
             .then(setStatus)
             .catch(() => toast.error("Failed to load MFA status"))
             .finally(() => setLoading(false));
+    useEffect(() => {
+        void loadStatus();
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // -----------------------------------------------------------------------
@@ -282,7 +285,17 @@ export function MFATab() {
         );
     }
 
-    if (!status) return null;
+    if (!status) {
+        return (
+            <LoadError
+                message="Your two-factor settings could not be loaded."
+                onRetry={() => {
+                    setLoading(true);
+                    void loadStatus();
+                }}
+            />
+        );
+    }
 
     return (
         <div className="space-y-6">

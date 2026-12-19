@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useLatestRequest } from "@/hooks/use-latest-request";
 import {
     ArrowLeft,
     BadgeCheck,
@@ -137,6 +138,10 @@ export default function AdminPage() {
     const [sessionHistory, setSessionHistory] = useState<UserSessionRecord[]>([]);
     const [sessionsLoading, setSessionsLoading] = useState(false);
 
+    const beginWorkspaces = useLatestRequest();
+    const beginSessions = useLatestRequest();
+    const [workspacesVersion, setWorkspacesVersion] = useState(0);
+
     const fetchUsers = useCallback(async () => {
         setLoading(true);
         try {
@@ -152,20 +157,23 @@ export default function AdminPage() {
     }, []);
 
     const fetchWorkspaces = useCallback(async (userId: string) => {
+        const isCurrent = beginWorkspaces();
         setWorkspacesLoading(true);
         try {
             const response = await fetch(`/api/admin/users/${userId}/workspaces`, {
                 credentials: "include",
             });
             if (!response.ok) throw new Error("Failed to load workspaces");
-            setWorkspaces((await response.json()) as AdminWorkspace[]);
+            const data = (await response.json()) as AdminWorkspace[];
+            if (isCurrent()) setWorkspaces(data);
         } catch {
+            if (!isCurrent()) return;
             toast.error("Failed to load workspaces");
             setWorkspaces([]);
         } finally {
-            setWorkspacesLoading(false);
+            if (isCurrent()) setWorkspacesLoading(false);
         }
-    }, []);
+    }, [beginWorkspaces]);
 
     const fetchSettings = useCallback(async () => {
         setSettingsLoading(true);
@@ -184,20 +192,23 @@ export default function AdminPage() {
     }, []);
 
     const fetchSessionHistory = useCallback(async (userId: string) => {
+        const isCurrent = beginSessions();
         setSessionsLoading(true);
         try {
             const response = await fetch(`/api/admin/users/${userId}/sessions`, {
                 credentials: "include",
             });
             if (!response.ok) throw new Error("Failed to load session history");
-            setSessionHistory((await response.json()) as UserSessionRecord[]);
+            const data = (await response.json()) as UserSessionRecord[];
+            if (isCurrent()) setSessionHistory(data);
         } catch {
+            if (!isCurrent()) return;
             toast.error("Failed to load session history");
             setSessionHistory([]);
         } finally {
-            setSessionsLoading(false);
+            if (isCurrent()) setSessionsLoading(false);
         }
-    }, []);
+    }, [beginSessions]);
 
     const fetchAnonymousRequests = useCallback(async () => {
         setAnonLoading(true);
@@ -222,16 +233,19 @@ export default function AdminPage() {
         }
     }, [currentUser, fetchUsers, fetchAnonymousRequests, fetchSettings]);
 
+    // Keyed on the id: an edit replaces the `selected` object, which must not
+    // refetch or wipe a half-typed password. Cleared first, so one account's
+    // details never show under another's name.
+    const selectedId = selected?.id;
     useEffect(() => {
-        if (selected) {
-            void fetchWorkspaces(selected.id);
-            void fetchSessionHistory(selected.id);
-            setNewPassword("");
-        } else {
-            setWorkspaces([]);
-            setSessionHistory([]);
-        }
-    }, [selected, fetchWorkspaces, fetchSessionHistory]);
+        setNewPassword("");
+        setWorkspaces([]);
+        setSessionHistory([]);
+        if (selectedId) void fetchSessionHistory(selectedId);
+    }, [selectedId, fetchSessionHistory]);
+    useEffect(() => {
+        if (selectedId) void fetchWorkspaces(selectedId);
+    }, [selectedId, workspacesVersion, fetchWorkspaces]);
 
     const filtered = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -281,7 +295,7 @@ export default function AdminPage() {
             const updated = (await response.json()) as AuthUser;
             const merged = (prev: AdminUser): AdminUser => ({ ...prev, ...updated });
             setUsers((prev) => prev.map((u) => (u.id === id ? merged(u) : u)));
-            if (selected?.id === id) setSelected(merged(selected));
+            setSelected((prev) => (prev?.id === id ? merged(prev) : prev));
             return updated;
         } finally {
             setActionBusy(false);
@@ -312,7 +326,7 @@ export default function AdminPage() {
             const updated = (await response.json()) as AuthUser;
             const merged = (prev: AdminUser): AdminUser => ({ ...prev, ...updated });
             setUsers((prev) => prev.map((u) => (u.id === target.id ? merged(u) : u)));
-            if (selected?.id === target.id) setSelected(merged(selected));
+            setSelected((prev) => (prev?.id === target.id ? merged(prev) : prev));
             toast.success(`${target.email} marked as verified`);
         } catch {
             toast.error("Failed to verify user");
@@ -382,7 +396,7 @@ export default function AdminPage() {
             });
             if (!response.ok) throw new Error("Delete failed");
             setUsers((prev) => prev.filter((u) => u.id !== target.id));
-            if (selected?.id === target.id) setSelected(null);
+            setSelected((prev) => (prev?.id === target.id ? null : prev));
             toast.success("User deleted");
         } catch {
             toast.error("Failed to delete user");
@@ -459,7 +473,7 @@ export default function AdminPage() {
                 }),
             });
             if (!response.ok) throw new Error("Transfer failed");
-            if (selected) await fetchWorkspaces(selected.id);
+            setWorkspacesVersion((v) => v + 1);
             toast.success("Workspace ownership transferred");
         } catch {
             toast.error("Failed to transfer workspace");

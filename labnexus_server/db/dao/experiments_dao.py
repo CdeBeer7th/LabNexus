@@ -47,10 +47,12 @@ class DataStoreDAO:
                 workspace_id=workspace_id,
             ),
         )
+        await self.session.commit()  # before the reply: clients refetch at once
 
     async def delete_file_by_id(self, file_id: UUID) -> None:
         query = delete(FileDataStoreModel).where(FileDataStoreModel.id == file_id)
         await self.session.execute(query)
+        await self.session.commit()  # before the reply: clients refetch at once
 
     async def create_mock_file(
         self,
@@ -129,6 +131,7 @@ class DataStoreDAO:
                 updated_annotation_state=json.dumps(fresh_state),
             ),
         )
+        await self.session.commit()  # before the reply: clients refetch at once
         return new_id
 
     async def add_file(
@@ -176,6 +179,7 @@ class DataStoreDAO:
                 json_string=json_string,
             ),
         )
+        await self.session.commit()  # before the reply: clients refetch at once
         return new_id
 
     async def get_file_original_state(self, file_id: UUID) -> str | None:
@@ -285,7 +289,7 @@ class DataStoreDAO:
             created_at=dt_now,
         )
         self.session.add(link)
-        await self.session.flush()
+        await self.session.commit()  # before the reply: clients refetch at once
         return link
 
     async def get_spectrometer_links_for_spec(
@@ -323,6 +327,7 @@ class DataStoreDAO:
             SpectrometerMeasurementLink.id == link_id
         )
         await self.session.execute(query)
+        await self.session.commit()  # before the reply: clients refetch at once
 
     async def get_files_by_workspace_id(
         self,

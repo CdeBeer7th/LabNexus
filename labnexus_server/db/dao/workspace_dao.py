@@ -60,6 +60,7 @@ class WorkSpaceDAO:
                 name=name,
             ),
         )
+        await self.session.commit()  # before the reply: clients refetch at once
         return id
 
     async def get_or_create_pyprobe_workspace(self, user: User) -> WorkSpaceModel:
@@ -174,6 +175,7 @@ class WorkSpaceDAO:
 
         query = delete(WorkSpaceModel).where(WorkSpaceModel.id == workspace_id)
         await self.session.execute(query)
+        await self.session.commit()  # before the reply: clients refetch at once
 
     # Shared workspaces and permissions (access levels) section:
 

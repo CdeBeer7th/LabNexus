@@ -112,7 +112,7 @@ _SPECIES_COLLECTIONS = {
 # ── shared plumbing ─────────────────────────────────────────────────────────
 
 
-async def _load_v2(
+async def load_v2_document(
     omex_id: UUID,
     user: User,
     datastore_dao: DataStoreDAO,
@@ -125,6 +125,9 @@ async def _load_v2(
     await require_file_access(
         omex_id, user, datastore_dao, workspace_dao, require_edit=require_edit
     )
+    if await enzymeml_dao.get_revision(omex_id) is None:
+        # Uploaded but never edited: its rows are built on first use.
+        await enzymeml_dao.backfill_from_blob(omex_id)
     document = await enzymeml_dao.get_document(omex_id, with_children=False)
     if document is None:
         raise HTTPException(
@@ -189,6 +192,20 @@ async def _persist(
     operations = document_operations(before, after)
     if not operations:
         return None, 0
+    revision = await apply_and_broadcast(
+        omex_id, operations, enzymeml_dao, user, expected_revision
+    )
+    return revision, len(operations)
+
+
+async def apply_and_broadcast(
+    omex_id: UUID,
+    operations: list[dict[str, Any]],
+    enzymeml_dao: EnzymeMLDAO,
+    user: User,
+    expected_revision: int | None = None,
+) -> int:
+    """Apply operations as one revision, tell open editors, return the revision."""
     try:
         _, revision, _ = await enzymeml_dao.apply_operations(
             omex_id,
@@ -206,7 +223,7 @@ async def _persist(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     await _broadcast(omex_id, enzymeml_dao, user)
-    return revision, len(operations)
+    return revision
 
 
 async def _store(
@@ -279,7 +296,7 @@ async def apply_plate_layout(
     analysis_dao: KineticAnalysisDAO = Depends(),
 ) -> JSONResponse:
     """Apply a plate design: per-well concentrations, replicate groups, blanks."""
-    state, revision = await _load_v2(
+    state, revision = await load_v2_document(
         omex_id,
         user,
         datastore_dao,
@@ -372,7 +389,7 @@ async def initial_rates(
     analysis_dao: KineticAnalysisDAO = Depends(),
 ) -> JSONResponse:
     """One initial rate per measurement under a single, recorded window rule."""
-    state, revision = await _load_v2(
+    state, revision = await load_v2_document(
         omex_id, user, datastore_dao, workspace_dao, enzymeml_dao, require_edit=False
     )
     options = RateOptions(
@@ -623,7 +640,7 @@ async def document_fit_profile(
     analysis_dao: KineticAnalysisDAO = Depends(),
 ) -> JSONResponse:
     """Profile likelihood of the progress-curve (ODE) fit; expensive."""
-    state, revision = await _load_v2(
+    state, revision = await load_v2_document(
         omex_id, user, datastore_dao, workspace_dao, enzymeml_dao, require_edit=False
     )
     try:
@@ -715,7 +732,7 @@ async def simulate(
     analysis_dao: KineticAnalysisDAO = Depends(),
 ) -> JSONResponse:
     """Simulate the document's model; optionally add the series as measurements."""
-    state, revision = await _load_v2(
+    state, revision = await load_v2_document(
         omex_id,
         user,
         datastore_dao,
@@ -781,7 +798,7 @@ async def transforms(
     analysis_dao: KineticAnalysisDAO = Depends(),
 ) -> JSONResponse:
     """Apply time/value transforms; the provenance record is stored either way."""
-    state, revision = await _load_v2(
+    state, revision = await load_v2_document(
         omex_id,
         user,
         datastore_dao,
@@ -839,7 +856,7 @@ async def import_time_course_table(
     analysis_dao: KineticAnalysisDAO = Depends(),
 ) -> JSONResponse:
     """Import time courses from a table, flagged as having no instrument provenance."""
-    state, revision = await _load_v2(
+    state, revision = await load_v2_document(
         omex_id, user, datastore_dao, workspace_dao, enzymeml_dao, require_edit=persist
     )
     try:

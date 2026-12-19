@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { useLatestRequest } from "@/hooks/use-latest-request";
 
 import {
     absorbanceGroups,
@@ -199,23 +200,27 @@ export function useSpectrometerLinks(
     const [loadingLinks, setLoadingLinks] = useState(false);
     const [deletingId, setDeletingId] = useState<string | null>(null);
 
+    const beginLoad = useLatestRequest();
     const fetchLinks = useCallback(async () => {
         if (!specId) return;
+        const isCurrent = beginLoad();
         setLoadingLinks(true);
         try {
             const resp = await fetch(`/api/files/spectrometer/${specId}/links`, {
                 credentials: "same-origin",
             });
             if (!resp.ok) throw new Error("Failed to load links");
-            setLinks(await resp.json());
+            const data: SpectrometerLink[] = await resp.json();
+            if (isCurrent()) setLinks(data);
         } catch {
             /* non-fatal — the audit list is best-effort */
         } finally {
-            setLoadingLinks(false);
+            if (isCurrent()) setLoadingLinks(false);
         }
-    }, [specId]);
+    }, [specId, beginLoad]);
 
     useEffect(() => {
+        setLinks([]); // never list one file's links under another
         if (open && specId) void fetchLinks();
     }, [open, specId, fetchLinks]);
 

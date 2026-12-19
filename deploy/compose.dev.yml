@@ -39,6 +39,12 @@ services:
       - /app/src/ui/node_modules
     command: npm run dev -- --host 0.0.0.0
 
+  # nginx serves the finished production build, so it waits for `ui` to exit,
+  # which the Vite dev server above never does. `.env` activates the `prod`
+  # profile in dev too, so move it to a profile that nothing activates.
+  web:
+    profiles: !override ["not-in-dev"]
+
   cap:
     ports:
       - "3333:3000"

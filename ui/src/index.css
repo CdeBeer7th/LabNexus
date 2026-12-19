@@ -387,6 +387,24 @@ cap-widget {
     --cap-spinner-background-color: var(--border);
 }
 
+/*
+ * Reduced motion, for every animation and transition in the app. Near-zero
+ * rather than `none`, because dialogs and drawers wait for the end event
+ * before they unmount. Spinners keep turning: there, motion is the message.
+ */
+@media (prefers-reduced-motion: reduce) {
+    *:not(.animate-spin),
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+        scroll-behavior: auto !important;
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;

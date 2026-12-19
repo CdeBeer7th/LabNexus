@@ -25,6 +25,7 @@ import {
     X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { LoadError } from "@/components/common/LoadError";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -133,6 +134,7 @@ export default function MessagesPage() {
     const { live, subscribe, refreshUnread } = useMessaging();
 
     const [contacts, setContacts] = useState<ContactsResponse | null>(null);
+    const [contactsFailed, setContactsFailed] = useState(false);
     const [selected, setSelected] = useState<string | null>(null);
     const [messages, setMessages] = useState<ThreadMessage[]>([]);
     const [hasMore, setHasMore] = useState(false);
@@ -146,7 +148,9 @@ export default function MessagesPage() {
     const reloadContacts = useCallback(async () => {
         try {
             setContacts(await fetchContacts());
+            setContactsFailed(false);
         } catch (e) {
+            setContactsFailed(true);
             toast.error(e instanceof Error ? e.message : "Could not load contacts");
         }
     }, []);
@@ -173,7 +177,15 @@ export default function MessagesPage() {
         async (contactId: string) => {
             const t = await fetchThread(contactId);
             if (selectedRef.current !== contactId) return;
-            setMessages((prev) => [...t.messages, ...prev.filter((m) => m.pending)]);
+            // Also keep what arrived over the socket while this was loading.
+            setMessages((prev) => {
+                const known = new Set(t.messages.map((m) => m.id));
+                const newest = t.messages.at(-1)?.created_at ?? "";
+                return [
+                    ...t.messages,
+                    ...prev.filter((m) => !known.has(m.id) && (m.pending || m.created_at > newest)),
+                ];
+            });
             setHasMore(t.has_more);
             await markThreadRead(contactId);
             clearUnreadFor(contactId);
@@ -263,6 +275,7 @@ export default function MessagesPage() {
         if (!selected || messages.length === 0) return;
         try {
             const t = await fetchThread(selected, messages[0].created_at);
+            if (selectedRef.current !== selected) return;
             setMessages((prev) => [...t.messages, ...prev]);
             setHasMore(t.has_more);
         } catch (e) {
@@ -288,14 +301,21 @@ export default function MessagesPage() {
         setDraft("");
         try {
             const m = await sendMessage(contactId, text);
+            if (selectedRef.current !== contactId) return; // another thread is on screen now
             setMessages((prev) => {
                 const rest = prev.filter((x) => x.id !== tempId);
                 return rest.some((x) => x.id === m.id) ? rest : [...rest, m];
             });
         } catch (e) {
             setMessages((prev) => prev.filter((x) => x.id !== tempId));
-            setDraft((current) => current || text);
-            toast.error(e instanceof Error ? e.message : "Could not send");
+            const reason = e instanceof Error ? e.message : "Could not send";
+            if (selectedRef.current === contactId) {
+                setDraft((current) => current || text);
+                toast.error(reason);
+            } else {
+                // Not back into the box: it now belongs to another conversation.
+                toast.error(reason, { description: `Not sent: “${text}”`, duration: 15_000 });
+            }
         }
     };
 
@@ -389,7 +409,12 @@ export default function MessagesPage() {
                     </div>
 
                     <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto">
-                        {contacts === null ? (
+                        {contacts === null && contactsFailed ? (
+                            <LoadError
+                                message="Your contacts could not be loaded."
+                                onRetry={() => void reloadContacts()}
+                            />
+                        ) : contacts === null ? (
                             <div className="flex justify-center py-8">
                                 <Spinner />
                             </div>

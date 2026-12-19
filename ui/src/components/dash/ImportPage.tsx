@@ -375,7 +375,7 @@ const ImportPage = () => {
         }
     };
 
-    const upload_enzymeml_json = async (formData: FormData) => {
+    const upload_enzymeml_json = async (formData: FormData): Promise<boolean> => {
         setJsonLoading(true);
 
         // --- 1. Parse & validate ---
@@ -387,14 +387,14 @@ const ImportPage = () => {
         } catch {
             toast.error("Could not parse the file as JSON. Check for syntax errors.");
             setJsonLoading(false);
-            return;
+            return false;
         }
 
         const result = validateEnzymeMLV1(parsed);
         if (!result.valid) {
             setV1Errors([result.error]);
             setJsonLoading(false);
-            return;
+            return false;
         }
         setV1Errors([]);
 
@@ -415,8 +415,9 @@ const ImportPage = () => {
         });
         try {
             await promise;
+            return true;
         } catch {
-            /* handled by toast */
+            return false; // reported by the toast
         } finally {
             setJsonLoading(false);
         }
@@ -450,7 +451,8 @@ const ImportPage = () => {
         const blob = new Blob([trimmed], { type: "application/json" });
         const formData = new FormData();
         formData.append("file", blob, jsonname);
-        await upload_enzymeml_json(formData);
+        // Keep the pasted text when the upload fails, so it can be sent again.
+        if (!(await upload_enzymeml_json(formData))) return;
         setJsonPaste("");
         setV1Errors([]);
     };

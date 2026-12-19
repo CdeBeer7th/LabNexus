@@ -5,6 +5,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo } from "react";
 import { Atom, ChartSpline, FileText } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import type { ModalManager } from "@/hooks/use-modal-manager";
+import { ModalPresence } from "./ModalPresence";
 import type {
     Complex,
     Equation,
@@ -347,7 +348,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
         return `Add ${findMeasurementByKey(rep.measurementKey)?.name} (${rep.measurementKey}) Replicates to ${rep.type} ${rep.speciesName}`;
     }, [plateHandlers.onAddReplicate, findMeasurementByKey]);
 
-    const renderModal = (): React.ReactNode => {
+    const renderModal = (): React.ReactElement<{ isOpen?: boolean; open?: boolean }> | null => {
         if (!active) return null;
 
         switch (active) {
@@ -750,7 +751,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                 </div>
             }
         >
-            {renderModal()}
+            <ModalPresence modal={renderModal()} />
         </Suspense>
     );
 };

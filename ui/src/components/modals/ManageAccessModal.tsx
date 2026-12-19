@@ -8,7 +8,7 @@ import {
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table";
-import { ArrowUpDown, Mail, Send } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Mail, Send } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -119,7 +119,13 @@ const ManageAccessModal = ({
                     }
                 >
                     User Email
-                    <ArrowUpDown className="ml-2 size-4" />
+                    {column.getIsSorted() === "asc" ? (
+                        <ArrowUp className="ml-2 size-4" />
+                    ) : column.getIsSorted() === "desc" ? (
+                        <ArrowDown className="ml-2 size-4" />
+                    ) : (
+                        <ArrowUpDown className="ml-2 size-4 opacity-50" />
+                    )}
                 </Button>
             ),
             cell: ({ row }) => (

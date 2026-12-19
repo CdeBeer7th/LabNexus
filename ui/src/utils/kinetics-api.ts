@@ -1,8 +1,9 @@
 // src/utils/kinetics-api.ts
 // Typed client for the kinetics router
-// (labnexus_server/web/api/kinetics/views.py):
+// (labnexus_server/web/api/kinetics/views.py) and the batch-import check
+// (labnexus_server/web/api/spectrometers/views.py):
 //
-//   POST /api/files/spectrometer/sniff           identify the instrument from content
+//   POST /api/files/spectrometer/duplicates      what a batch would duplicate
 //   POST /api/files/spectrometer/{id}/enzymeml   plate-reader file → EnzymeML v2 + audit
 //   POST /api/files/enzymeml/{id}/fit            global kinetic fit (optionally persisted)
 //
@@ -12,6 +13,7 @@
 
 import { apiFetch } from "./api-fetch";
 import { EnzymeMLApiError } from "./enzymeml-api";
+import type { DuplicateCheck } from "./upload-clashes";
 
 // ── Sniffing ────────────────────────────────────────────────────────────────
 
@@ -23,10 +25,6 @@ export interface SniffResponse {
     confidence: "strong" | "weak" | "unknown";
     evidence: string;
     candidates: string[];
-    /** Present when a `model` was submitted with the request. */
-    submitted?: string;
-    /** `false` only when a discriminating marker contradicts `submitted`. */
-    agrees?: boolean;
 }
 
 // ── Plate reader → EnzymeML ─────────────────────────────────────────────────
@@ -194,12 +192,28 @@ function postJson<T>(url: string, body: unknown): Promise<T> {
     });
 }
 
-/** Identify the instrument behind an export without storing it. */
-export function sniffSpectrometerFile(file: File | Blob, model?: string): Promise<SniffResponse> {
-    const form = new FormData();
-    form.append("file", file);
-    if (model) form.append("model", model);
-    return send<SniffResponse>("/api/files/spectrometer/sniff", { method: "POST", body: form });
+/**
+ * An upload sent with `reject_mismatch` was refused: its content clearly comes
+ * from another instrument than the chosen one. Nothing was stored.
+ */
+export class InstrumentMismatchError extends Error {
+    readonly sniff: SniffResponse;
+    constructor(message: string, sniff: SniffResponse) {
+        super(message);
+        this.name = "InstrumentMismatchError";
+        this.sniff = sniff;
+    }
+}
+
+/** Which of these files, by digest, a workspace already holds. */
+export function checkSpectrometerDuplicates(
+    workspaceId: string,
+    files: { size: number; sha256: string }[],
+): Promise<DuplicateCheck> {
+    return postJson<DuplicateCheck>("/api/files/spectrometer/duplicates", {
+        workspace_id: workspaceId,
+        files,
+    });
 }
 
 /** Convert a stored plate-reader file into an EnzymeML v2 document (not saved). */

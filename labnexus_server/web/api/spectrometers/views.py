@@ -20,7 +20,7 @@ from labnexus_plate_parsers import (
 from labnexus_plate_parsers import __version__ as parsers_version
 from labnexus_plate_parsers import parse as parse_plate_reader
 from loguru import logger
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from labnexus_server.db.dao.enzymeml_dao import EnzymeMLDAO
 from labnexus_server.db.dao.experiments_dao import (
@@ -60,6 +60,15 @@ async def upload_spectrometer_file(
             )
         ),
     ] = None,
+    reject_mismatch: Annotated[
+        bool,
+        Form(
+            description=(
+                "Answer 409 with the sniff result, storing nothing, when the "
+                "content clearly comes from another instrument than `model`."
+            )
+        ),
+    ] = False,
     prober: bool | None = None,
     user: User = Depends(current_active_user),
     datastore_dao: DataStoreDAO = Depends(),
@@ -97,12 +106,21 @@ async def upload_spectrometer_file(
     # The registry cannot check `model`: all six xlsx-capable instruments
     # advertise the same ('*.xlsx', '*.xls') patterns, so whatever the caller
     # picked is accepted on trust. Sniff the content and log a disagreement.
-    # Deliberately not enforced -- a marker set built from the exports we have
+    # Not enforced unless the caller asks (`reject_mismatch`, which the UI uses to
+    # put the question to the user) -- a marker set built from the exports we have
     # seen must not start rejecting a valid file from one we have not.
     # Sniffing and parsing open the workbook (openpyxl) — CPU-bound, so both
     # run in the threadpool rather than stalling every request on this worker.
     sniffed = await run_blocking(sniff_model, contents, file_name)
     if not sniffed.agrees_with(model):
+        if reject_mismatch:
+            return JSONResponse(
+                {
+                    "error": "The file looks like an export from another instrument.",
+                    "sniff": sniffed.as_dict(),
+                },
+                status_code=409,
+            )
         logger.warning(
             "{} was uploaded as {} but its content looks like {} ({}); parsing as "
             "requested, but the result is worth checking",
@@ -169,6 +187,58 @@ async def upload_spectrometer_file(
     except Exception as e:
         logger.error(f"DB write failed for {file_name}: {e}", exc_info=True)
         return JSONResponse({"error": "Failed to save uploaded file."}, status_code=500)
+
+
+class UploadCandidate(BaseModel):
+    """A file the client is about to upload, described by its digest."""
+
+    size: int = Field(ge=0)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class DuplicateCheckRequest(BaseModel):
+    """Files to look up in a workspace before uploading them."""
+
+    workspace_id: UUID
+    files: list[UploadCandidate] = Field(default_factory=list, max_length=2000)
+
+
+@router.post("/files/spectrometer/duplicates", response_class=JSONResponse)
+async def check_spectrometer_duplicates(
+    body: DuplicateCheckRequest,
+    user: User = Depends(current_active_user),
+    datastore_dao: DataStoreDAO = Depends(),
+    workspace_dao: WorkSpaceDAO = Depends(),
+) -> JSONResponse:
+    """Report which files a workspace already holds, before a batch upload.
+
+    The client sends digests, not contents, so checking a whole batch is one
+    small request. ``matches`` are stored files with identical bytes under
+    whatever name; ``file_names`` is every name in use, for the client to spot
+    clashes and pick free names.
+    """
+    await require_workspace_access(
+        body.workspace_id, user, workspace_dao, require_edit=True
+    )
+    matches = await datastore_dao.find_files_by_content(
+        body.workspace_id, {f.sha256: f.size for f in body.files}
+    )
+    return JSONResponse(
+        {
+            "matches": [
+                {
+                    "file_id": str(file_id),
+                    "file_name": name,
+                    "uploaded_date": uploaded,
+                    "sha256": digest,
+                }
+                for file_id, name, uploaded, digest in matches
+            ],
+            "file_names": await datastore_dao.get_file_names_in_workspace(
+                body.workspace_id
+            ),
+        }
+    )
 
 
 @router.get("/files/spectrometer/models", response_class=JSONResponse)

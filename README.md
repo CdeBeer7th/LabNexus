@@ -2256,6 +2256,33 @@ POST /api/files/spectrometer/upload
     └── Returns: {file_id, data: <parsed JSON>}
 ```
 
+#### Batch import
+
+Files dropped on the **Spectrophotometric** tab (or picked, or whole folders) are
+listed first and nothing is sent until the user imports a selection. A single file
+dropped on an empty list goes straight to the duplicate check.
+
+| Input | Effect |
+|-------|--------|
+| Click / drag across rows | Select that row / those rows only |
+| Ctrl or ⌘ + click, checkbox | Toggle a row; dragging on applies the same to further rows |
+| Shift + click, Shift + ↑ ↓ Home End PgUp PgDn | Range from the last row picked (with Ctrl/⌘: added to the selection) |
+| ↑ ↓ Home End PgUp PgDn, then Space | Move without selecting, then toggle |
+| Ctrl/⌘ + A; Esc or Ctrl/⌘ + Shift + A | Select all; select none |
+| Enter; Delete | Import the selection; take it off the list |
+
+The selection is then checked in one request, `POST /api/files/spectrometer/duplicates`,
+which takes SHA-256 digests rather than contents:
+
+- **Same content** as a file in the workspace (under any name) or as an earlier file in
+  the selection: skipped unless the user chooses to import it.
+- **Same name, different content**: imported as `name (2).xlsx` unless skipped.
+
+Stored files are never replaced. Browsers can hash only on HTTPS or localhost; elsewhere
+only names are compared and the page says so. Uploads then run one after another with
+`reject_mismatch`, so a file from another instrument than the chosen one is refused with
+409 and the user is asked which reader to use. Files that fail stay on the list.
+
 After upload, `SpectrometerSummary.tsx` fetches `GET /api/files/spectrometer/{file_id}` and renders the structured result — instrument metadata, per-group device control settings, per-well tabular data (endpoint), or kinetic time series (per-well charts). The user can edit metadata fields and save via `PUT /api/files/spectrometer/{file_id}`.
 
 ---
@@ -2416,6 +2443,7 @@ Primary handlers: [`rest/views.py`](labnexus_server/web/api/rest/views.py). All 
 | Method | Path | Purpose |
 |--------|------|---------|
 | `POST` | `/api/files/spectrometer/upload` | Parse and store an instrument xlsx export as `UnifiedPlateReaderOutput` (`model` form field required; `workspace_id` optional — omitting it targets the caller's [Pyprobe workspace](#pyprobe-bench-client-access)); see [Plate reader parsing](#plate-reader--spectrometer-parsing) |
+| `POST` | `/api/files/spectrometer/duplicates` | Which files (`size`, `sha256`) a workspace already holds, and the file names in use in it (edit access required) |
 | `GET` | `/api/files/spectrometer/{file_id}` | Retrieve stored structured data for a spectrometer file |
 | `PUT` | `/api/files/spectrometer/{file_id}` | Replace stored structured data (edit access required) |
 | `DELETE` | `/api/files/spectrometer/{file_id}` | Delete a spectrometer file and its stored data (edit access required) |

@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from fastapi import Depends
 
 # from labnexus_server.db.models.users import User
-from sqlalchemy import delete, desc, select, update
+from sqlalchemy import delete, desc, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from labnexus_server.db.dependencies import get_db_session
@@ -343,3 +343,50 @@ class DataStoreDAO:
         )
         result = await self.session.execute(query)
         return list(result.scalars().all())
+
+    async def get_file_names_in_workspace(self, workspace_id: UUID) -> list[str]:
+        """Every file name in a workspace, without loading any contents."""
+        result = await self.session.execute(
+            select(FileDataStoreModel.file_name).where(
+                FileDataStoreModel.workspace_id == workspace_id
+            )
+        )
+        return list(result.scalars().all())
+
+    async def find_files_by_content(
+        self,
+        workspace_id: UUID,
+        digests: dict[str, int],
+    ) -> list[tuple[UUID, str, str, str]]:
+        """Files in a workspace whose stored bytes have one of these digests.
+
+        PostgreSQL computes the digests, so no contents leave the database and
+        no stored hash has to be kept in step. The size filter keeps it from
+        reading files that cannot match.
+
+        :param digests: SHA-256 hex digest to size in bytes.
+        :return: ``(id, name, uploaded date, digest)``, oldest first.
+        """
+        if not digests:
+            return []
+        same_size = (
+            select(
+                FileDataStoreModel.id,
+                FileDataStoreModel.file_name,
+                FileDataStoreModel.uploaded_date,
+                func.encode(func.sha256(FileDataStoreModel.file_content), "hex").label(
+                    "digest"
+                ),
+            )
+            .where(
+                FileDataStoreModel.workspace_id == workspace_id,
+                FileDataStoreModel.file_size.in_(set(digests.values())),
+            )
+            .subquery()
+        )
+        result = await self.session.execute(
+            select(same_size)
+            .where(same_size.c.digest.in_(digests))
+            .order_by(same_size.c.uploaded_date)
+        )
+        return [tuple(row) for row in result.all()]

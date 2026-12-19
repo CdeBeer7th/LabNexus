@@ -470,7 +470,7 @@ export function DocsContent() {
                 <p>
                     From an open workspace, go to{" "}
                     <strong className="text-foreground">Import</strong> in the
-                    dashboard sidebar. There are three broad categories of import,
+                    dashboard sidebar. There are four broad categories of import,
                     surfaced as tabs:
                 </p>
                 <SubHeading>1. Existing EnzymeML documents</SubHeading>
@@ -500,7 +500,20 @@ export function DocsContent() {
                     <Link to="#file-formats">Supported file formats</Link> for the
                     full instrument list.
                 </p>
-                <SubHeading>3. Start blank</SubHeading>
+                <SubHeading>3. Opentrons protocols</SubHeading>
+                <p>
+                    Upload a Python protocol for the OT-2 or Flex, or a Protocol
+                    Designer JSON file. LabNexus runs it in the Opentrons simulator,
+                    tells you whether it is valid, and shows its liquids, deck and the
+                    final contents of each well. Create a v2 document from it here, or
+                    choose <strong className="text-foreground">From protocol</strong>{" "}
+                    on the Canvas to add to an open document. You choose whether to add
+                    vessels, species, measurements or a combination, and whether each
+                    liquid is a new species or one the document already has. Names are
+                    suggested from the protocol and can be changed. Enter stock
+                    concentrations to have the initial concentrations calculated.
+                </p>
+                <SubHeading>4. Start blank</SubHeading>
                 <p>
                     Create an empty EnzymeML v2 document skeleton directly in the
                     workspace and build it up entirely on the Canvas — useful when
@@ -675,7 +688,7 @@ export function DocsContent() {
                     at a time. From here you can open a file on the Canvas, rename or
                     delete it (edit access required), review its version history if
                     granular edits have been made, and inspect raw spectrometer uploads
-                    via the structured summary view.
+                    and Opentrons protocols via their summary views.
                 </p>
                 <Alert>
                     <ShieldCheck className="size-4" />

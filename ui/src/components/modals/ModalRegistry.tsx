@@ -64,6 +64,7 @@ const modalLoaders = {
     AddNewMeasurementModal: () => import("./AddNewMeasurementModal"),
     KineticFitModal: () => import("./KineticFitModal"),
     PlateToEnzymeMLModal: () => import("./PlateToEnzymeMLModal"),
+    OpentronsProtocolModal: () => import("./OpentronsProtocolModal"),
 } as const;
 
 const AddExistingSpeciesModal = lazy(modalLoaders.AddExistingSpeciesModal);
@@ -87,6 +88,7 @@ const WarningModal = lazy(modalLoaders.WarningModal);
 const AddNewMeasurementModal = lazy(modalLoaders.AddNewMeasurementModal);
 const KineticFitModal = lazy(modalLoaders.KineticFitModal);
 const PlateToEnzymeMLModal = lazy(modalLoaders.PlateToEnzymeMLModal);
+const OpentronsProtocolModal = lazy(modalLoaders.OpentronsProtocolModal);
 
 let modalsPreloaded = false;
 
@@ -183,6 +185,8 @@ interface ModalRegistryProps {
     handleSaveFileDataConfirm: () => void;
     handleResetConfirm: () => void;
     dataFiles: Workspace["files"];
+    /** Opentrons protocols in the active workspace. */
+    protocolFiles: Workspace["files"];
     sourceVersion: "v1" | "v2";
     /** Current open document id — link target for "Create measurements from file". */
     selectedOmexId?: string | null;
@@ -218,6 +222,7 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
     handleSaveFileDataConfirm,
     handleResetConfirm,
     dataFiles,
+    protocolFiles,
     sourceVersion,
     selectedOmexId,
     activeWorkspaceId,
@@ -719,6 +724,16 @@ const ModalRegistry: React.FC<ModalRegistryProps> = ({
                         modalid="plate-to-enzymeml-modal"
                         closeModal={modal.closeModal}
                         fileOptions={dataFiles || EMPTY_ARRAY}
+                    />
+                );
+
+            case "opentronsProtocol":
+                return (
+                    <OpentronsProtocolModal
+                        isOpen
+                        modalid="opentrons-protocol-modal"
+                        closeModal={modal.closeModal}
+                        fileOptions={protocolFiles}
                     />
                 );
 

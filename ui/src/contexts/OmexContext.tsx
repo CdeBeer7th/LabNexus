@@ -196,10 +196,14 @@ async function validateOmexData(
         }
         // AJV + the embedded schema and the jsonld expander are loaded on
         // first use so they stay out of the main bundle.
-        const { isJsonLd, getEnzymeMLValidator } = await import(
-            "../utils/jsonschema-enzymeml-validator"
-        );
-        if (isJsonLd(data)) {
+        const { isJsonLd, isSchemaShaped, getEnzymeMLValidator, stripNulls, withoutLdKeywords } =
+            await import("../utils/jsonschema-enzymeml-validator");
+        if (isJsonLd(data) && isSchemaShaped(data)) {
+            // Stored documents already use the schema's field names; their @keys
+            // are only annotations. Expanding them instead would drop fields of
+            // entities added later, which carry no @context of their own.
+            data = stripNulls(withoutLdKeywords(data));
+        } else if (isJsonLd(data)) {
             const { validateEnzymeMLJsonLd } = await import("../utils/jsonld-enzymeml-validator");
             const result = await validateEnzymeMLJsonLd(data);
             return { valid: result.valid, errors: result.errors };

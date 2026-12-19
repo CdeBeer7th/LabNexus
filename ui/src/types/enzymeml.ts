@@ -38,6 +38,7 @@ export type ModalName =
     | "editDocument"
     | "kineticFit"
     | "plateToEnzymeML"
+    | "opentronsProtocol"
     | null;
 
 // Species kind for the "add existing species" flow (use-species-handlers.ts,

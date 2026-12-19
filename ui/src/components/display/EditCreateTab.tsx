@@ -1,4 +1,5 @@
 import {
+    Bot,
     Plus,
     Users,
     ActivityIcon,
@@ -444,6 +445,7 @@ const EditCreateTab = memo(
         onCreateMeasurementsFromFile,
         onManagePlateLinks,
         onConvertPlateOnServer,
+        onAddFromProtocol,
         onFitKinetics,
         handleDeleteSpeciesModal,
         handleDeleteReplicate,
@@ -1124,6 +1126,18 @@ const EditCreateTab = memo(
                                                                     </TooltipContent>
                                                                 </Tooltip>
                                                             </TooltipProvider>
+                                                        )}
+                                                        {!isV1 && onAddFromProtocol && (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="xs"
+                                                                className="h-7 gap-1.5 px-2"
+                                                                onClick={onAddFromProtocol}
+                                                                disabled={!canEdit}
+                                                            >
+                                                                <Bot className="size-3.5" />
+                                                                From protocol
+                                                            </Button>
                                                         )}
                                                         <TooltipProvider>
                                                             <Tooltip>

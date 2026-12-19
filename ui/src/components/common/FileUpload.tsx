@@ -23,6 +23,11 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import type { SpectrometerUploadResult } from "@/types/spectrometer";
+import { checkSpectrometerDuplicates, InstrumentMismatchError } from "@/utils/kinetics-api";
+import { EMPTY_SELECTION, keepListed, selectAll, type ListSelection } from "@/utils/list-selection";
+import { findClashes, sha256Hex, type Clash } from "@/utils/upload-clashes";
+import { UploadClashReview } from "./UploadClashReview";
+import { UploadSelectionList } from "./UploadSelectionList";
 
 export type UploadHandler = (formData: FormData) => void | Promise<unknown>;
 
@@ -239,7 +244,6 @@ type MismatchDecision =
 
 type QueueItemStatus =
     | "pending"
-    | "checking"
     | "mismatch"
     | "uploading"
     | "done"
@@ -258,7 +262,40 @@ export interface SpecUploadFailure {
     error: string;
 }
 
+/** A file on the list, waiting to be selected and imported. */
+interface StagedFile {
+    id: string;
+    file: File;
+    /** Folder it was dropped from, with a trailing slash; empty for loose files. */
+    folder: string;
+}
+
+function stageFile(file: File): StagedFile {
+    // react-dropzone sets `path`: "/folder/name" for a dropped folder, "./name" otherwise.
+    const path = ((file as File & { path?: string }).path ?? file.name).replace(/^\.?\//, "");
+    const folder = path.slice(0, path.lastIndexOf("/") + 1);
+    return { id: `${path}|${file.name}|${file.size}|${file.lastModified}`, file, folder };
+}
+
+function extensionMatches(fileName: string, ext: InstrumentOption["ext"]): boolean {
+    const name = fileName.toLowerCase();
+    return name.endsWith(ext) || (ext === ".xlsx" && name.endsWith(".xls"));
+}
+
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+/** Clashes of a checked selection, held until the user decides. */
+interface ClashReview {
+    files: StagedFile[];
+    clashes: Map<string, Clash>;
+    takenNames: string[];
+    namesOnly: boolean;
+}
+
 export interface SpectrophotometricUploadProps {
+    /** Workspace the files go to; duplicates are looked up in it. */
+    workspaceId: string;
+    /** Rejects with `InstrumentMismatchError` when the server refuses the reader. */
     onUploadFile: (formData: FormData) => Promise<SpectrometerUploadResult>;
     onBatchComplete?: (
         results: SpectrometerUploadResult[],
@@ -272,8 +309,6 @@ function queueStatusText(item: QueueItem): string {
     switch (item.status) {
         case "pending":
             return "Queued";
-        case "checking":
-            return "Checking reader…";
         case "mismatch":
             return "Needs confirmation";
         case "uploading":
@@ -287,7 +322,13 @@ function queueStatusText(item: QueueItem): string {
     }
 }
 
+/**
+ * Batch import of plate-reader exports: collect files, select some, check the
+ * selection for duplicates and name clashes, then upload one after another. A
+ * single file dropped on an empty list skips the selection step.
+ */
 export const SpectrophotometricUpload = ({
+    workspaceId,
     onUploadFile,
     onBatchComplete,
     busy,
@@ -297,6 +338,13 @@ export const SpectrophotometricUpload = ({
     const activeModelRef = useRef(defaultModel);
     const [running, setRunning] = useState(false);
     const [queue, setQueue] = useState<QueueItem[]>([]);
+    const [staged, setStaged] = useState<StagedFile[]>([]);
+    const [selection, setSelection] = useState<ListSelection>(EMPTY_SELECTION);
+    /** About files that did not make it onto the list. */
+    const [notice, setNotice] = useState<string | null>(null);
+    const [checking, setChecking] = useState(false);
+    const [checkError, setCheckError] = useState<string | null>(null);
+    const [review, setReview] = useState<ClashReview | null>(null);
     const [mismatch, setMismatch] = useState<InstrumentMismatch | null>(null);
     const mismatchResolverRef = useRef<((decision: MismatchDecision) => void) | null>(null);
     const mountedRef = useRef(true);
@@ -338,160 +386,209 @@ export const SpectrophotometricUpload = ({
         resolver?.(decision);
     }, []);
 
-    // Every xlsx-capable reader shares the same extensions, so the server
-    // cannot tell a wrong pick from the file name. Ask it to read the content
-    // first: a wrong pick that parses would put plausible but wrong numbers
-    // into the workspace. The check never blocks — if it fails or is
-    // inconclusive, the upload proceeds as chosen.
-    const handleFiles = useCallback(
-        async (acceptedFiles: File[], rejections: FileRejection[]) => {
-            if (running) return;
-
-            const currentInstrument =
-                INSTRUMENTS.find((i) => i.value === activeModelRef.current) ?? INSTRUMENTS[0];
-            const initialFailures: SpecUploadFailure[] = rejections.map((r) => ({
-                fileName: r.file.name,
-                error: `Unsupported file type for ${currentInstrument.label} (${currentInstrument.ext}).`,
-            }));
-
-            if (acceptedFiles.length === 0) {
-                if (initialFailures.length > 0) {
-                    setQueue(
-                        initialFailures.map((f, idx) => ({
-                            id: `rejected-${idx}-${f.fileName}`,
-                            fileName: f.fileName,
-                            status: "error" as const,
-                            error: f.error,
-                        })),
-                    );
-                    onBatchComplete?.([], initialFailures);
-                }
-                return;
-            }
-
-            const batchItems: Array<{ id: string; file: File }> = acceptedFiles.map((file, idx) => ({
-                id: `${idx}-${file.name}-${file.size}-${file.lastModified}`,
-                file,
-            }));
-
-            const initialQueue: QueueItem[] = [
-                ...batchItems.map((entry) => ({
-                    id: entry.id,
-                    fileName: entry.file.name,
-                    status: "pending" as const,
-                })),
-                ...initialFailures.map((f, idx) => ({
-                    id: `rejected-${idx}-${f.fileName}`,
-                    fileName: f.fileName,
-                    status: "error" as const,
-                    error: f.error,
-                })),
-            ];
-
+    // Every xlsx-capable reader shares the same extensions, so a wrong pick
+    // cannot be told from the file name, and one that parses would put plausible
+    // but wrong numbers into the workspace. `reject_mismatch` has the server
+    // refuse such a file instead of storing it, and the user decides here.
+    const runBatch = useCallback(
+        async (batch: { id: string; file: File; name: string }[], skippedIds: string[]) => {
             setMismatch(null);
-            setQueue(initialQueue);
+            setQueue(batch.map(({ id, name }) => ({ id, fileName: name, status: "pending" })));
             setRunning(true);
 
             const succeeded: SpectrometerUploadResult[] = [];
-            const failures: SpecUploadFailure[] = [...initialFailures];
+            const failures: SpecUploadFailure[] = [];
+            const doneIds = new Set<string>();
+            const failedIds: string[] = [];
             let cancelledAll = false;
 
-            for (let i = 0; i < batchItems.length; i++) {
-                if (!mountedRef.current || cancelledAll) break;
-                const { id, file } = batchItems[i];
-                let modelToUse = activeModelRef.current;
+            for (let i = 0; i < batch.length && !cancelledAll; i++) {
+                const { id, file, name } = batch[i];
+                let model = activeModelRef.current;
+                let settled = false; // the user has confirmed the reader for this file
 
-                updateQueueItem(id, { status: "checking" });
-                try {
-                    const { sniffSpectrometerFile } = await import("@/utils/kinetics-api");
-                    const sniff = await sniffSpectrometerFile(file, modelToUse);
-                    if (!mountedRef.current) break;
-                    if (
-                        sniff.agrees === false &&
-                        sniff.instrument &&
-                        INSTRUMENTS.some((opt) => opt.value === sniff.instrument)
-                    ) {
+                for (;;) {
+                    updateQueueItem(id, { status: "uploading" });
+                    const formData = new FormData();
+                    formData.append("file", file, name);
+                    formData.append("model", model);
+                    if (!settled) formData.append("reject_mismatch", "true");
+
+                    try {
+                        const result = await onUploadFile(formData);
+                        if (!mountedRef.current) return;
+                        succeeded.push(result);
+                        doneIds.add(id);
+                        updateQueueItem(id, { status: "done" });
+                        break;
+                    } catch (err: unknown) {
+                        if (!mountedRef.current) return;
+                        if (!(err instanceof InstrumentMismatchError) || settled) {
+                            const message =
+                                (err as { message?: string } | null)?.message ||
+                                "Upload failed. Please check the file format.";
+                            failures.push({ fileName: name, error: message });
+                            failedIds.push(id);
+                            updateQueueItem(id, { status: "error", error: message });
+                            break;
+                        }
+                        settled = true;
+                        const detected = err.sniff.instrument;
+                        // A reader this page does not offer: keep the user's choice.
+                        if (!detected || !INSTRUMENTS.some((opt) => opt.value === detected)) continue;
+
                         updateQueueItem(id, { status: "mismatch" });
                         setMismatch({
-                            fileName: file.name,
-                            detected: sniff.instrument,
-                            evidence: sniff.evidence,
-                            attemptedModel: modelToUse,
-                            remainingCount: batchItems.length - 1 - i,
+                            fileName: name,
+                            detected,
+                            evidence: err.sniff.evidence,
+                            attemptedModel: model,
+                            remainingCount: batch.length - 1 - i,
                         });
                         const decision = await waitForMismatchDecision();
-                        if (!mountedRef.current) break;
+                        if (!mountedRef.current) return;
 
                         if (decision.action === "cancel_all") {
                             cancelledAll = true;
-                            for (let j = i; j < batchItems.length; j++) {
-                                updateQueueItem(batchItems[j].id, { status: "skipped" });
-                            }
+                            for (const rest of batch.slice(i)) updateQueueItem(rest.id, { status: "skipped" });
                             break;
                         }
                         if (decision.action === "skip") {
                             updateQueueItem(id, { status: "skipped" });
-                            continue;
+                            break;
                         }
-                        if (decision.action === "use_all") {
-                            handleModelChange(decision.model);
-                            modelToUse = decision.model;
-                        } else if (decision.action === "use_one") {
-                            if (batchItems.length === 1) {
-                                handleModelChange(decision.model);
-                            }
-                            modelToUse = decision.model;
+                        if (decision.action !== "keep") {
+                            model = decision.model;
+                            if (decision.action === "use_all" || batch.length === 1) handleModelChange(model);
                         }
                     }
-                } catch {
-                    /* the check is advisory; fall through to the upload */
-                }
-
-                if (!mountedRef.current) break;
-                updateQueueItem(id, { status: "uploading" });
-
-                const formData = new FormData();
-                formData.append("file", file);
-                formData.append("model", modelToUse);
-
-                try {
-                    const result = await onUploadFile(formData);
-                    if (!mountedRef.current) break;
-                    succeeded.push(result);
-                    updateQueueItem(id, { status: "done" });
-                } catch (err: unknown) {
-                    if (!mountedRef.current) break;
-                    const message =
-                        (err as { message?: string } | null)?.message ||
-                        "Upload failed. Please check the file format.";
-                    failures.push({ fileName: file.name, error: message });
-                    updateQueueItem(id, { status: "error", error: message });
                 }
             }
 
-            if (!mountedRef.current) return;
+            // What was not imported stays on the list. Failed files stay
+            // selected for another try; duplicates the user skipped do not.
+            const attempted = new Set([...batch.map((f) => f.id), ...skippedIds]);
+            const failed = new Set(failedIds);
+            setStaged((prev) => prev.filter((f) => !doneIds.has(f.id)));
+            setSelection((prev) =>
+                selectAll(
+                    prev,
+                    [...prev.selected].filter(
+                        (id) => !doneIds.has(id) && (cancelledAll || failed.has(id) || !attempted.has(id)),
+                    ),
+                ),
+            );
             setMismatch(null);
             setRunning(false);
-            if (!(cancelledAll && succeeded.length === 0 && failures.length === 0)) {
-                onBatchComplete?.(succeeded, failures);
-            }
+            if (doneIds.size === batch.length) setQueue([]);
+            if (succeeded.length > 0 || failures.length > 0) onBatchComplete?.(succeeded, failures);
         },
-        [running, updateQueueItem, waitForMismatchDecision, handleModelChange, onUploadFile, onBatchComplete],
+        [updateQueueItem, waitForMismatchDecision, handleModelChange, onUploadFile, onBatchComplete],
+    );
+
+    /** Look the files up in the workspace, then import them or ask about clashes. */
+    const checkAndImport = async (files: StagedFile[]) => {
+        if (files.length === 0 || checking || running) return;
+        setQueue([]);
+        setCheckError(null);
+        setChecking(true);
+        try {
+            const hashed: { id: string; name: string; size: number; sha256: string | null }[] = [];
+            for (const { id, file } of files) {
+                const sha256 = await sha256Hex(file).catch(() => {
+                    throw new Error(`Could not read ${file.name}. Was it moved or changed? Add it again.`);
+                });
+                if (!mountedRef.current) return;
+                hashed.push({ id, name: file.name, size: file.size, sha256 });
+            }
+            const check = await checkSpectrometerDuplicates(
+                workspaceId,
+                hashed.flatMap(({ size, sha256 }) => (sha256 ? [{ size, sha256 }] : [])),
+            );
+            if (!mountedRef.current) return;
+            const clashes = findClashes(hashed, check);
+            if (clashes.size > 0) {
+                setReview({
+                    files,
+                    clashes,
+                    takenNames: check.file_names,
+                    namesOnly: hashed.some((f) => f.sha256 === null),
+                });
+            } else {
+                void runBatch(files.map(({ id, file }) => ({ id, file, name: file.name })), []);
+            }
+        } catch (err: unknown) {
+            if (!mountedRef.current) return;
+            const reason = err instanceof Error ? err.message : String(err);
+            setCheckError(`The duplicate check failed, so nothing was uploaded. ${reason}`);
+        } finally {
+            if (mountedRef.current) setChecking(false);
+        }
+    };
+
+    const handleReviewConfirm = (names: Map<string, string>, skipped: string[]) => {
+        if (!review) return;
+        const batch = review.files.flatMap(({ id, file }) => {
+            const name = names.get(id);
+            return name === undefined ? [] : [{ id, file, name }];
+        });
+        setReview(null);
+        void runBatch(batch, skipped);
+    };
+
+    const handleFiles = (accepted: File[], rejections: FileRejection[]) => {
+        const known = new Set(staged.map((f) => f.id));
+        const added: StagedFile[] = [];
+        for (const entry of accepted.map(stageFile)) {
+            if (known.has(entry.id)) continue;
+            known.add(entry.id);
+            added.push(entry);
+        }
+        const repeated = accepted.length - added.length;
+        setNotice(
+            [
+                rejections.length > 0 &&
+                    `${plural(rejections.length, "file")} not added, wrong type for ${instrument.label} (${instrument.ext}): ${rejections.map((r) => r.file.name).join(", ")}.`,
+                repeated > 0 && `${plural(repeated, "file")} already on the list.`,
+            ]
+                .filter(Boolean)
+                .join(" ") || null,
+        );
+        setCheckError(null);
+        setQueue([]);
+        if (added.length === 0) return;
+
+        const addedIds = added.map((f) => f.id);
+        setStaged([...staged, ...added]);
+        setSelection((prev) => selectAll(prev, [...prev.selected, ...addedIds]));
+        if (staged.length === 0 && added.length === 1) void checkAndImport(added);
+    };
+
+    const handleRemove = (ids: string[]) => {
+        const gone = new Set(ids);
+        const rest = staged.filter((f) => !gone.has(f.id));
+        setStaged(rest);
+        setSelection((prev) => keepListed(prev, rest.map((f) => f.id)));
+        setCheckError(null);
+        if (rest.length === 0) setNotice(null);
+    };
+
+    const toImport = staged.filter(
+        (f) => selection.selected.has(f.id) && extensionMatches(f.file.name, instrument.ext),
     );
 
     const activeIdx = queue.findIndex(
-        (item) => item.status === "checking" || item.status === "mismatch" || item.status === "uploading",
+        (item) => item.status === "mismatch" || item.status === "uploading",
     );
     const activeItem = activeIdx >= 0 ? queue[activeIdx] : null;
-    const busyLabel = mismatch
-        ? "Waiting for instrument confirmation…"
-        : activeItem
-          ? queue.length > 1
-              ? `(${activeIdx + 1}/${queue.length}) ${activeItem.status === "checking" ? "Checking" : "Parsing"} ${activeItem.fileName}…`
-              : activeItem.status === "checking"
-                ? "Checking which reader produced this file…"
-                : "Parsing plate data…"
-          : "Parsing plate data…";
+    const busyLabel = checking
+        ? "Checking for duplicates…"
+        : mismatch
+          ? "Waiting for instrument confirmation…"
+          : activeItem && queue.length > 1
+            ? `(${activeIdx + 1}/${queue.length}) Parsing ${activeItem.fileName}…`
+            : "Parsing plate data…";
+    const locked = busy || running || checking;
 
     return (
         <div className="flex flex-col gap-3.5">
@@ -499,7 +596,7 @@ export const SpectrophotometricUpload = ({
                 <label htmlFor="instrument-model" className="text-[13px] font-semibold">
                     Instrument
                 </label>
-                <Select value={selectedModel} onValueChange={handleModelChange} disabled={busy || running}>
+                <Select value={selectedModel} onValueChange={handleModelChange} disabled={locked || review !== null}>
                     <SelectTrigger id="instrument-model" className="bg-card h-10 w-full shadow-card [&_svg:not([class*='text-'])]:text-subtle-foreground">
                         <Radio className="size-4 shrink-0" />
                         <SelectValue />
@@ -525,21 +622,79 @@ export const SpectrophotometricUpload = ({
                     file is rejected before upload.
                 </p>
             </div>
-            <FileDropzone
-                onFiles={handleFiles}
-                accept={accept}
-                multiple
-                icon={Table2}
-                label="Drop spectrophotometric data files here, or click to select"
-                hint={
-                    <>
-                        {instrument.label}
-                        {instrument.software ? ` (${instrument.software})` : ""} · <span className="font-data">{instrument.ext}</span> · single or multiple files
-                    </>
-                }
-                busy={busy || running}
-                busyLabel={busyLabel}
-            />
+            {review ? (
+                <UploadClashReview
+                    files={review.files.map(({ id, file }) => ({ id, name: file.name }))}
+                    clashes={review.clashes}
+                    takenNames={review.takenNames}
+                    namesOnly={review.namesOnly}
+                    onConfirm={handleReviewConfirm}
+                    onBack={() => setReview(null)}
+                />
+            ) : (
+                <FileDropzone
+                    onFiles={handleFiles}
+                    accept={accept}
+                    multiple
+                    icon={Table2}
+                    label={
+                        staged.length > 0
+                            ? "Drop more files, or click to add"
+                            : "Drop spectrophotometric data files here, or click to select"
+                    }
+                    hint={
+                        <>
+                            {instrument.label}
+                            {instrument.software ? ` (${instrument.software})` : ""} ·{" "}
+                            <span className="font-data">{instrument.ext}</span> · files or whole folders
+                        </>
+                    }
+                    busy={locked}
+                    busyLabel={busyLabel}
+                    compact={staged.length > 0}
+                />
+            )}
+            {notice && !review && !running && (
+                <p role="status" className="text-warning text-[13px] break-words">{notice}</p>
+            )}
+            {checkError && (
+                <p role="alert" className="bg-danger-wash text-danger ring-state rounded-lg px-4 py-3 text-[13px]">
+                    {checkError}
+                </p>
+            )}
+            {staged.length > 0 && !review && !running && (
+                <>
+                    <UploadSelectionList
+                        files={staged.map(({ id, file, folder }) => ({
+                            id,
+                            name: file.name,
+                            folder,
+                            size: file.size,
+                            blocked: extensionMatches(file.name, instrument.ext)
+                                ? undefined
+                                : `Not a ${instrument.ext} file`,
+                        }))}
+                        selection={selection}
+                        onSelectionChange={setSelection}
+                        onRemove={handleRemove}
+                        onConfirm={() => void checkAndImport(toImport)}
+                        disabled={locked}
+                    />
+                    <Button
+                        type="button"
+                        className="self-end"
+                        disabled={locked || toImport.length === 0}
+                        onClick={() => void checkAndImport(toImport)}
+                    >
+                        {checking && <Spinner />}
+                        {checking
+                            ? "Checking for duplicates…"
+                            : toImport.length === 0
+                              ? "Select files to import"
+                              : `Check and import ${plural(toImport.length, "file")}`}
+                    </Button>
+                </>
+            )}
             {mismatch && (
                 <div
                     role="alert"
@@ -646,7 +801,7 @@ export const SpectrophotometricUpload = ({
                                 key={item.id}
                                 className="flex items-center gap-2.5 px-3.5 py-2 text-[13px]"
                             >
-                                {item.status === "checking" || item.status === "uploading" ? (
+                                {item.status === "uploading" ? (
                                     <Spinner className="text-brand size-3.5 shrink-0" />
                                 ) : item.status === "done" ? (
                                     <CheckCircle2 className="text-success size-3.5 shrink-0" />

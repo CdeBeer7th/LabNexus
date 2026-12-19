@@ -31,6 +31,7 @@ import SpectrometerSummary, {
 } from "./SpectrometerSummary";
 import type { UnifiedPlateReaderOutput } from "@/types/spectrometer";
 import { apiFetch } from "../../utils/api-fetch";
+import { InstrumentMismatchError, type SniffResponse } from "../../utils/kinetics-api";
 import { isOpentronsFile } from "../../utils/opentrons-api";
 import { ProtocolImport } from "../opentrons/ProtocolImport";
 import { Textarea } from "@/components/ui/textarea";
@@ -674,6 +675,8 @@ const ImportPage = () => {
                     : (err as { error?: string; detail?: string } | null)?.error ||
                       (err as { error?: string; detail?: string } | null)?.detail ||
                       "Upload failed. Please check the file format.";
+            const sniff = (err as { sniff?: SniffResponse } | null)?.sniff;
+            if (response.status === 409 && sniff) throw new InstrumentMismatchError(message, sniff);
             throw new Error(message);
         }
         const body = await response.json();
@@ -1094,20 +1097,23 @@ const ImportPage = () => {
                         onDocCreated={() => setRefresh(true)}
                     />
                 </div>
-            ) : (
-                <>
-                    <SpectrophotometricUpload
-                        onUploadFile={upload_spreadsheet_file}
-                        onBatchComplete={handleSpecBatchComplete}
-                    />
-                    <p className="text-muted-foreground text-[13px]">
-                        Drop one or more spreadsheets to parse each into a structured, per-well
-                        representation. You will be shown a review panel to check the extracted wells,
-                        annotate sample roles, and correct any metadata before saving — and to turn
-                        wells into measurements.
-                    </p>
-                </>
-            )}
+            ) : null}
+            {/* Stays mounted during the review: files left unimported are still on its list. */}
+            <div className={cn("flex flex-col gap-3.5", activeSpecResult && "hidden")}>
+                <SpectrophotometricUpload
+                    key={active_workspace}
+                    workspaceId={active_workspace}
+                    onUploadFile={upload_spreadsheet_file}
+                    onBatchComplete={handleSpecBatchComplete}
+                />
+                <p className="text-muted-foreground text-[13px]">
+                    Add one or more spreadsheets, select which to import, and each is parsed into a
+                    structured, per-well representation. The selection is checked for duplicates
+                    first. You will be shown a review panel to check the extracted wells, annotate
+                    sample roles, and correct any metadata before saving — and to turn wells into
+                    measurements.
+                </p>
+            </div>
         </div>
     );
 

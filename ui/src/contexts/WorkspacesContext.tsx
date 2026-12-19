@@ -170,11 +170,11 @@ export const WorkspacesProvider = ({ children }: { children: React.ReactNode }) 
                 credentials: "same-origin",
             },
             body: body,
-        }).then((response) => {
+        }).then(async (response) => {
             if (!response.ok) {
-                const errorText = response.text();
+                const errorText = await response.text();
                 toast.error(
-                    `Unable to delete worspace! Status: ${response.status} - ${errorText}`,
+                    `Unable to delete workspace! Status: ${response.status} - ${errorText}`,
                 );
                 throw new Error(
                     `HTTP error! Status: ${response.status} - ${errorText}`,

@@ -174,6 +174,7 @@ def _response(row: FileDataStoreModel, report: ProtocolReport) -> ProtocolRespon
 
 @router.post("/files/opentrons/upload")
 async def upload_protocol(
+    *,
     workspace_id: UUID,
     file: Annotated[UploadFile, File(description="Protocol, .py or .json")],
     labware: Annotated[
@@ -313,6 +314,7 @@ async def _map(
 
 @router.post("/files/opentrons/{file_id}/enzymeml")
 async def preview_document(
+    *,
     file_id: UUID,
     body: DocumentRequest,
     user: User = Depends(current_active_user),
@@ -345,6 +347,7 @@ async def preview_document(
 
 @router.post("/files/opentrons/{file_id}/document")
 async def write_document(
+    *,
     file_id: UUID,
     body: DocumentRequest,
     user: User = Depends(current_active_user),
@@ -362,6 +365,7 @@ async def write_document(
         file_id, user, datastore_dao, workspace_dao, require_edit=True
     )
     revision = None
+    workspace_id: UUID | None
     if body.omex_file_id is None:
         target_id, workspace_id, mapped = await _create_document(
             row, body, user, datastore_dao

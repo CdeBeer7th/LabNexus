@@ -139,6 +139,8 @@ allow_untyped_decorators = true
 warn_unused_ignores = false
 warn_return_any = false
 namespace_packages = true
+# Sample protocols, written the way Opentrons users write them.
+exclude = ["^labnexus_server/tests/opentrons/"]
 
 [tool.pytest.ini_options]
 addopts = "-p no:unraisableexception"
@@ -208,7 +210,10 @@ indent-width = 4
 "**/tests/*" = [
     "S101",    # Use of assert detected
 	"PLC0415", # Import outside toplevel
+    "D103",    # Test names say what they check
 ]
+# Sample protocols, written the way Opentrons users write them.
+"labnexus_server/tests/opentrons/*.py" = ["ANN", "D"]
 
 
 [tool.ruff.lint.pydocstyle]

@@ -29,6 +29,7 @@ from labnexus_server.opentrons_bridge.report import (
     Plate,
     ProtocolReport,
     Source,
+    Well,
 )
 from labnexus_server.plate_bridge.mapping import CELSIUS_UNIT
 
@@ -239,7 +240,14 @@ def map_protocol(
     measurements: list[dict[str, Any]] = []
     if "measurements" in options.include:
         measurements = _add_measurements(
-            plates, sources, bindings, species_ids, vessel_ids, labware, curation, notes
+            plates,
+            sources,
+            bindings,
+            species_ids=species_ids,
+            vessel_ids=vessel_ids,
+            labware=labware,
+            curation=curation,
+            notes=notes,
         )
     if not (vessels or small_molecules or proteins or measurements):
         msg = (
@@ -320,6 +328,25 @@ def default_vessel_name(item: Labware) -> str:
     return item.label or item.variable or item.name
 
 
+def _listed(names: list[str], limit: int) -> str:
+    return ", ".join(names[:limit]) + ("…" if len(names) > limit else "")
+
+
+def _known_species_id(
+    binding: SourceBinding,
+    name: str,
+    known_species: dict[str, str],
+    by_name: dict[str, str],
+) -> str | None:
+    """The target document's species that a source is bound to or named after."""
+    if not binding.species_id:
+        return by_name.get(name.casefold())
+    if binding.species_id not in known_species:
+        msg = f"Species “{binding.species_id}” is not in the target document."
+        raise ProtocolMappingError(msg)
+    return binding.species_id
+
+
 def _species(
     sources: list[Source],
     bindings: dict[str, SourceBinding],
@@ -345,16 +372,10 @@ def _species(
         binding = bindings.get(source.key) or SourceBinding(key=source.key)
         if binding.role == "skip":
             continue
-        if binding.species_id:
-            if binding.species_id not in known_species:
-                msg = f"Species “{binding.species_id}” is not in the target document."
-                raise ProtocolMappingError(msg)
-            ids[source.key] = binding.species_id
-            continue
         given = (binding.name or "").strip()
         name = given or source.suggested_name or source.name
-        if name.casefold() in existing:
-            ids[source.key] = existing[name.casefold()]
+        if known := _known_species_id(binding, name, known_species, existing):
+            ids[source.key] = known
             continue
         if not create:
             continue
@@ -376,9 +397,7 @@ def _species(
     if unidentified:
         curation.append(
             f"{len(unidentified)} liquid(s) are known only by position ("
-            + ", ".join(unidentified[:6])
-            + ("…" if len(unidentified) > 6 else "")
-            + "); say what they are."
+            f"{_listed(unidentified, 6)}); say what they are."
         )
     return ids, small_molecules, proteins
 
@@ -387,6 +406,7 @@ def _add_measurements(
     plates: list[Plate],
     sources: list[Source],
     bindings: dict[str, SourceBinding],
+    *,
     species_ids: dict[str, str],
     vessel_ids: dict[str, str],
     labware: dict[str, Labware],
@@ -395,7 +415,12 @@ def _add_measurements(
 ) -> list[dict[str, Any]]:
     """The measurements, with their gaps added to ``curation`` and ``notes``."""
     measurements, mixed_units = _measurements(
-        plates, sources, bindings, species_ids, vessel_ids, labware
+        plates,
+        sources,
+        bindings,
+        species_ids=species_ids,
+        vessel_ids=vessel_ids,
+        labware=labware,
     )
     no_stock = [
         s.suggested_name or s.name
@@ -405,10 +430,8 @@ def _add_measurements(
     ]
     if no_stock:
         curation.append(
-            "No stock concentration given for "
-            + ", ".join(no_stock[:10])
-            + ("…" if len(no_stock) > 10 else "")
-            + "; the initial concentrations are missing."
+            f"No stock concentration given for {_listed(no_stock, 10)}; the initial "
+            "concentrations are missing."
         )
     if mixed_units:
         notes.append(mixed_units)
@@ -419,16 +442,59 @@ def _add_measurements(
     return measurements
 
 
+def _well_entries(
+    state: Well,
+    order: list[str],
+    bindings: dict[str, SourceBinding],
+    species_ids: dict[str, str],
+    mixed_units: set[str],
+) -> list[dict[str, Any]]:
+    """Species data of one well.
+
+    One entry per species even when several sources hold the same one. Species
+    whose stocks have different units are added to ``mixed_units``.
+    """
+    entries: dict[str, dict[str, Any]] = {}
+    incomplete: set[str] = set()
+    for key in order:
+        amount = state.contents.get(key)
+        if not amount:
+            continue
+        sid = species_ids[key]
+        entry = entries.setdefault(sid, {"species_id": sid})
+        binding = bindings.get(key)
+        if binding is None or binding.stock is None:
+            incomplete.add(sid)
+            continue
+        unit = concentration_unit(binding.stock_unit)
+        if entry.get("data_unit", unit) != unit:
+            mixed_units.add(sid)
+            incomplete.add(sid)
+            continue
+        entry["data_unit"] = unit
+        entry["data_type"] = "concentration"
+        entry["initial"] = (
+            entry.get("initial", 0.0) + binding.stock * amount / state.volume
+        )
+    for sid in incomplete:
+        entries[sid] = {"species_id": sid}
+    for entry in entries.values():
+        if "initial" in entry:
+            entry["initial"] = float(f"{entry['initial']:.6g}")
+    return list(entries.values())
+
+
 def _measurements(
     plates: list[Plate],
     sources: list[Source],
     bindings: dict[str, SourceBinding],
+    *,
     species_ids: dict[str, str],
     vessel_ids: dict[str, str],
     labware: dict[str, Labware],
 ) -> tuple[list[dict[str, Any]], str | None]:
     order = [s.key for s in sources if s.key in species_ids]
-    groups: dict[tuple, str] = {}
+    groups: dict[tuple[Any, ...], str] = {}
     mixed_units: set[str] = set()
     out = []
     prefixes: set[str] = set()
@@ -439,34 +505,7 @@ def _measurements(
             vessel_ids.get(plate.labware_id) or _slug(title, "plate"), prefixes
         )
         for well, state in plate.wells.items():
-            # One entry per species even when several sources hold the same one.
-            entries: dict[str, dict[str, Any]] = {}
-            incomplete: set[str] = set()
-            for key in order:
-                amount = state.contents.get(key)
-                if not amount:
-                    continue
-                sid = species_ids[key]
-                entry = entries.setdefault(sid, {"species_id": sid})
-                binding = bindings.get(key)
-                if binding is None or binding.stock is None:
-                    incomplete.add(sid)
-                    continue
-                unit = concentration_unit(binding.stock_unit)
-                if entry.get("data_unit", unit) != unit:
-                    mixed_units.add(sid)
-                    incomplete.add(sid)
-                    continue
-                entry["data_unit"] = unit
-                entry["data_type"] = "concentration"
-                entry["initial"] = (
-                    entry.get("initial", 0.0) + binding.stock * amount / state.volume
-                )
-            for sid in incomplete:
-                entries[sid] = {"species_id": sid}
-            for entry in entries.values():
-                if "initial" in entry:
-                    entry["initial"] = float(f"{entry['initial']:.6g}")
+            entries = _well_entries(state, order, bindings, species_ids, mixed_units)
             if not entries:
                 continue
             signature = (
@@ -478,7 +517,7 @@ def _measurements(
                 "id": f"{prefix}_{well}",
                 "name": f"{title} {well}" if len(plates) > 1 else well,
                 "group_id": group,
-                "species_data": list(entries.values()),
+                "species_data": entries,
             }
             if item.temperature is not None:
                 measurement["temperature"] = item.temperature

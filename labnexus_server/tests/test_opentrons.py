@@ -238,7 +238,9 @@ def test_adding_only_some_parts() -> None:
     report = _report("ot2_dilution.py")
 
     def parts(*include: Any, **known: Any) -> dict[str, Any]:
-        return map_protocol(report, MappingOptions(include=include), **known).document
+        return map_protocol(
+            report, MappingOptions(include=list(include)), **known
+        ).document
 
     only = parts("vessels")
     assert len(only["vessels"]) == 1

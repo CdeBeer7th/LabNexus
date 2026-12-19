@@ -129,7 +129,9 @@ async def collect_linked_data_files(
             )
             continue
         model = f" ({row.spec_type})" if getattr(row, "spec_type", None) else ""
-        kind = "Protocol" if row.spec_type == "Opentrons Protocol" else "Plate-reader data"
+        kind = (
+            "Protocol" if row.spec_type == "Opentrons Protocol" else "Plate-reader data"
+        )
         out.append(
             DataFile(
                 name=row.file_name,

@@ -302,27 +302,34 @@ class _Tracker:
                 self.location[pipette] = (command["labwareId"], command["wellName"])
             elif kind.startswith("moveToAddressableArea"):
                 self.location[pipette] = None
-            place = self.location.get(pipette)
-            volume = float(command.get("volume") or 0)
-
-            if kind in ("pickUpTip", "dropTip", "dropTipInPlace"):
-                self.tips.pop(pipette, None)
-            elif kind == "airGapInPlace" or (
+            is_air = kind == "airGapInPlace" or (
                 is_aspirate
-                and (index in self.air_aspirates or command.get("aboveWell"))
-            ):
-                for tip in self._tips(pipette):
-                    tip.push({AIR: volume})
-            elif kind in ("aspirate", "aspirateInPlace") and place:
-                self.aspirate(pipette, place, volume)
-            elif kind in ("dispense", "dispenseInPlace"):
-                self.dispense(pipette, place, volume)
-            elif kind in ("blowout", "blowOutInPlace"):
-                self.dispense(pipette, place, float("inf"))
+                and (index in self.air_aspirates or bool(command.get("aboveWell")))
+            )
+            self._move_liquid(
+                kind, pipette, float(command.get("volume") or 0), is_air=is_air
+            )
         return self._result()
 
+    def _move_liquid(
+        self, kind: str, pipette: str, volume: float, *, is_air: bool
+    ) -> None:
+        place = self.location.get(pipette)
+        if kind in ("pickUpTip", "dropTip", "dropTipInPlace"):
+            self.tips.pop(pipette, None)
+        elif is_air:
+            for tip in self._tips(pipette):
+                tip.push({AIR: volume})
+        elif kind in ("aspirate", "aspirateInPlace") and place:
+            self.aspirate(pipette, place, volume)
+        elif kind in ("dispense", "dispenseInPlace"):
+            self.dispense(pipette, place, volume)
+        elif kind in ("blowout", "blowOutInPlace"):
+            self.dispense(pipette, place, float("inf"))
+
     def _load_liquid(self, command: dict[str, Any]) -> None:
-        labware, liquid = command.get("labwareId"), command.get("liquidId")
+        labware = str(command.get("labwareId") or "")
+        liquid = str(command.get("liquidId") or "")
         for well, volume in (command.get("volumeByWell") or {}).items():
             place = (labware, well)
             if liquid == "EMPTY" or not labware:

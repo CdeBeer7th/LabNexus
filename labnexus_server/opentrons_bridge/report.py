@@ -209,7 +209,9 @@ def _literal_dicts(source: str) -> dict[str, Any]:
     return found
 
 
-def read_static(file_name: str, text: str) -> tuple[Literal["python", "json"], dict]:
+def read_static(
+    file_name: str, text: str
+) -> tuple[Literal["python", "json"], dict[str, Any]]:
     """Protocol type and declared metadata, read without running the file."""
     if file_name.lower().endswith(".json"):
         try:
@@ -337,18 +339,19 @@ def _location(
 ) -> tuple[str | None, str | None]:
     """(human-readable location, module id) of a deck location."""
     if isinstance(raw, str):
-        return {"offDeck": "Off deck"}.get(raw, raw), None
+        return "Off deck" if raw == "offDeck" else raw, None
     if not isinstance(raw, dict) or depth > 8:
         return None, None
-    if raw.get("slotName"):
-        return f"Slot {_text(raw['slotName'], 20)}", None
-    if raw.get("addressableAreaName"):
-        return _text(raw["addressableAreaName"], 60), None
+    if raw.get("slotName") or raw.get("addressableAreaName"):
+        slot = _text(raw.get("slotName"), 20)
+        area = _text(raw.get("addressableAreaName"), 60)
+        return f"Slot {slot}" if slot else area, None
     if raw.get("moduleId"):
-        module = modules.get(str(raw["moduleId"]))
-        if module:
-            return f"{module.model}, {module.location}", str(raw["moduleId"])
-        return "Module", None
+        module_id = str(raw["moduleId"])
+        module = modules.get(module_id)
+        if module is None:
+            return "Module", None
+        return f"{module.model}, {module.location}", module_id
     if raw.get("labwareId"):
         below = labware.get(str(raw["labwareId"])) or {}
         return _location(below.get("location"), modules, labware, depth + 1)
@@ -362,7 +365,7 @@ _TEMPERATURE_COMMANDS = {
 }
 
 
-def _module_temperatures(commands: list[dict]) -> dict[str, list[float]]:
+def _module_temperatures(commands: list[dict[str, Any]]) -> dict[str, list[float]]:
     out: dict[str, list[float]] = {}
     for command in commands:
         field = _TEMPERATURE_COMMANDS.get(command.get("type", ""))
@@ -376,7 +379,7 @@ def _module_temperatures(commands: list[dict]) -> dict[str, list[float]]:
 
 def _sources(
     tracked: TrackingResult,
-    liquids: list[dict],
+    liquids: list[dict[str, Any]],
     labware: dict[str, Labware],
     variables: dict[str, dict[str, str]],
 ) -> list[Source]:
@@ -470,11 +473,13 @@ def build_report(
     """
     protocol_type, static = read_static(file_name, text)
     verdict = _verdict(raw)
-    analysis = raw.get("analysis") if isinstance(raw.get("analysis"), dict) else {}
+    found = raw.get("analysis")
+    analysis: dict[str, Any] = found if isinstance(found, dict) else {}
     metadata = analysis.get("metadata") or static.get("metadata") or {}
     requirements = static.get("requirements") or {}
     metadata = metadata if isinstance(metadata, dict) else {}
 
+    api_level: str | None
     api = (analysis.get("config") or {}).get("apiVersion")
     if isinstance(api, list) and api:
         api_level = ".".join(str(part) for part in api[:2])

@@ -1,0 +1,21 @@
+# INERT TEMPLATE -- not installed, and systemd ignores *.example files.
+# The supported install is labnexus-deploy@.service/.timer plus the path.conf
+# drop-in from README Steps 7-8. Use this only if you want a self-contained
+# per-user unit instead: replace <USER> and <CHECKOUT>, save it in
+# /etc/systemd/system/ without ".example" and with <USER> in the name, then
+# `sudo systemctl daemon-reload`. Do not install both this and the template.
+#
+# Checks for a new master commit every 2 minutes. A check that finds nothing
+# new is one `git fetch`; GitHub's API is only asked while a new commit waits
+# for CI, well inside the 60 requests an hour allowed without a token.
+[Unit]
+Description=Check for LabNexus master changes every 2 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+RandomizedDelaySec=15s
+Unit=labnexus-deploy@%i.service
+
+[Install]
+WantedBy=timers.target

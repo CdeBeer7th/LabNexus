@@ -1,0 +1,14 @@
+# Checks for a new master commit every 2 minutes. A check that finds nothing
+# new is one `git fetch`; GitHub's API is only asked while a new commit waits
+# for CI, well inside the 60 requests an hour allowed without a token.
+[Unit]
+Description=Check for LabNexus master changes every 2 minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=2min
+RandomizedDelaySec=15s
+Unit=labnexus-deploy@%i.service
+
+[Install]
+WantedBy=timers.target

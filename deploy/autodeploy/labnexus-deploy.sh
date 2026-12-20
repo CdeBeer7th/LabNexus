@@ -164,6 +164,8 @@ main() {
   short="${target:0:12}"
 
   if [ "$current" = "$target" ]; then
+    # Silent on the timer (this is almost every tick); a dry run says so.
+    [ "$DRY_RUN" -eq 1 ] && log "dry run: already at ${REMOTE}/${BRANCH} (${short}); nothing to deploy"
     exit 0
   fi
 

@@ -100,6 +100,43 @@ def _make_oauth_spa_redirect(
     return _oauth_spa_redirect
 
 
+_ORCID_DISCOVERY_ATTEMPTS = 3
+
+
+def _build_orcid_client(client_id: str, client_secret: str) -> openid.OpenID | None:
+    """
+    Build the ORCID client, or return None if ORCID can't be reached.
+
+    httpx_oauth's OpenID client downloads the provider's discovery document in
+    its constructor, and this runs at import time. A slow or unreachable
+    orcid.org used to raise out of the import and take the whole api down with
+    it (production, 2026-12-20: "The handshake operation timed out"). Retry a
+    few times, then start without ORCID sign-in and log an error, so one
+    provider's outage costs that provider's button and nothing else. The next
+    api restart tries again.
+    """
+    for attempt in range(1, _ORCID_DISCOVERY_ATTEMPTS + 1):
+        try:
+            return openid.OpenID(client_id, client_secret, ORCID_OPENID_CONFIG)
+        except openid.OpenIDConfigurationError as exc:
+            if attempt < _ORCID_DISCOVERY_ATTEMPTS:
+                logger.warning(
+                    "ORCID discovery failed (attempt {}/{}): {}",
+                    attempt,
+                    _ORCID_DISCOVERY_ATTEMPTS,
+                    exc,
+                )
+            else:
+                logger.error(
+                    "ORCID sign-in disabled until the next restart: discovery at "
+                    "{} failed {} times: {}",
+                    ORCID_OPENID_CONFIG,
+                    _ORCID_DISCOVERY_ATTEMPTS,
+                    exc,
+                )
+    return None
+
+
 def _build_oauth_clients() -> dict[str, BaseOAuth2]:
     clients: dict[str, BaseOAuth2] = {}
 
@@ -116,11 +153,11 @@ def _build_oauth_clients() -> dict[str, BaseOAuth2]:
         )
 
     if settings.orcid_client_id and settings.orcid_client_secret:
-        clients["orcid"] = openid.OpenID(
-            settings.orcid_client_id,
-            settings.orcid_client_secret,
-            ORCID_OPENID_CONFIG,
+        orcid = _build_orcid_client(
+            settings.orcid_client_id, settings.orcid_client_secret
         )
+        if orcid is not None:
+            clients["orcid"] = orcid
 
     if (
         settings.apple_client_id

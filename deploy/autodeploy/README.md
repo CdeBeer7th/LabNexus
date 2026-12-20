@@ -277,6 +277,11 @@ When `deploy/autodeploy/labnexus-deploy@.service` or `.timer` changes on
 master, repeat Step 7 and `sudo systemctl daemon-reload`. The script itself
 always runs from the checkout, so changes to it need nothing.
 
+`labnexus-deploy@USER.service.example` and `.timer.example` are inert,
+self-contained alternatives to the template plus the Step 8 drop-in, with
+`<USER>` and `<CHECKOUT>` placeholders. systemd ignores them as they are. Use
+one setup or the other, never both.
+
 ## When something goes wrong
 
 Every message below comes from `journalctl -u labnexus-deploy@$LNX_USER`.

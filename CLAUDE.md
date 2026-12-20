@@ -148,12 +148,8 @@ ports (`:80`, `:443`, `:465`, `:25`, `:587`, `:993`) and named volumes. `postal-
 is intentionally unpinned so it can be scaled, so it is the one service that can
 still run twice (harmless — Postal locks queued messages — but wasteful).
 
-**Auto-deploy**: the server redeploys the app tier itself when `master` moves
-and the commit's CI run passed — `deploy/autodeploy/labnexus-deploy.sh`, run by
-a systemd timer (see its README). It only ever touches `compose.yml`, never
-passes `--remove-orphans`, and won't roll back past a new migration. The CI
-`docker` job (image builds + api `/health` smoke test) is its gate, so keep it
-blocking.
+**Auto-deploy**: see [Deploying: master is production](#deploying-master-is-production)
+below before merging anything.
 
 **Before any destructive compose operation on the mail stack**, check the relay
 queue — `docker exec postal-relay postqueue -p`. `down -v` with mail queued
@@ -168,6 +164,59 @@ docker run -p 5432:5432 \
   -e POSTGRES_DB=labnexus_server \
   postgres:16-bookworm
 ```
+
+---
+
+## Deploying: master is production
+
+Production is one home server (behind DDNS, `labnexus.africa`). It runs the app
+tier from a git checkout, and **redeploys by itself** within a few minutes of a
+commit landing on `master` once that commit's `CI` workflow run succeeds
+(`deploy/autodeploy/labnexus-deploy.sh`, systemd timer `labnexus-deploy@<user>`;
+setup and troubleshooting in `deploy/autodeploy/README.md`). So every merge is
+a release. Work accordingly:
+
+- **Never push to `master`.** Changes go through a pull request, and the user
+  merges it. Merging *is* deploying, so say in the PR description what the
+  deploy will do if it does anything beyond rebuilding the app, such as a
+  migration, a new setting, or a manual step.
+- **The CI gate is load-bearing.** The deployer waits for the workflow named
+  `CI` (`.github/workflows/tests.yml`) to succeed. Don't rename it, and don't
+  make `pytest`, `ui typecheck + build` or `docker images + api smoke test`
+  `continue-on-error`. The `docker` job builds every production image and
+  boots the api until `/health` answers. If you touch the Dockerfile, compose
+  files or dependencies, that job must stay green.
+- **The api must start with no outside network.** Startup and import time must
+  not need any third-party service. On 2026-12-20, ORCID's discovery fetch at
+  import timed out and the api never came up. Fetch lazily, or catch the
+  failure, log it at `ERROR` (it reaches Sentry) and disable only that feature
+  (see `_build_orcid_client` in `web/api/users/views.py`).
+- **Migrations can't be rolled back automatically.** Startup runs `alembic
+  upgrade head`. If a deploy that added a migration fails its health check, the
+  deployer leaves it for a human, because the old code can't start on the newer
+  schema. Keep migrations additive (expand now, drop columns in a later
+  release), make sure the previous release can still run on the new schema,
+  and flag "contains a migration, take a DB backup first" in the PR.
+- **The deployer never edits `.env`.** A new setting must have a default the
+  app starts with. Otherwise, list the exact `.env` line the user has to add
+  before merging, and add it to `production_example.env` /
+  `development_example.env`.
+- **Only `compose.yml` is redeployed.** Changes to `compose-proxy.yml`,
+  `compose-mail.yml`, `deploy/autodeploy/*.service|*.timer` or
+  `/etc/labnexus-deploy.env` need a manual step on the server. Put the exact
+  command in the PR.
+- **Native libraries.** `python:3.14-slim` ships almost no system libraries.
+  The libsbml/libcombine wheels need `libexpat1`, which the Dockerfile
+  installs. When a new dependency brings a compiled extension, check
+  `ldd` inside the image or let the CI smoke test catch it. Don't assume the
+  base image has the library.
+- **Production runs gunicorn, not reload.** `LABNEXUS_SERVER_RELOAD` must be
+  `False` on the server. In reload mode a worker that crashes at startup
+  stays dead, and it ignores `LABNEXUS_SERVER_WORKERS_COUNT`.
+- **You can't see the server.** To check a deploy, ask the user to run
+  `journalctl -u labnexus-deploy@<user> --since today`. Map what it says with
+  the troubleshooting table in `deploy/autodeploy/README.md`. To check the api
+  itself, ask them to run `docker compose -f compose.yml logs --tail=80 api`.
 
 ---
 

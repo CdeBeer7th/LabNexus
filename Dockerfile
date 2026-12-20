@@ -28,8 +28,14 @@ FROM ghcr.io/astral-sh/uv:0.9.12-bookworm AS uv
 # Only install main dependencies
 # -----------------------------------
 FROM python:3.14-slim-bookworm AS prod
+# libexpat1: the python-libsbml and python-libcombine wheels (pulled in by
+# pyenzyme) link against the system libexpat.so.1. The official python slim
+# images no longer ship it (CPython now uses its bundled expat), so without
+# this the api dies at startup with "libexpat.so.1: cannot open shared object
+# file". The docker CI job's /health smoke test catches a regression.
 RUN apt-get update && apt-get install -y \
     gcc \
+    libexpat1 \
     && rm -rf /var/lib/apt/lists/*
 
 ENV UV_COMPILE_BYTECODE=1

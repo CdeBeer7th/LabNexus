@@ -1,0 +1,26 @@
+# LabNexus auto-deployer, one run. Started by labnexus-deploy@.timer.
+#
+# The instance name is the Unix user that owns the server's git checkout and
+# is in the `docker` group, e.g. labnexus-deploy@coenraad.service. Running as
+# that user (not root) keeps git from refusing a checkout owned by someone
+# else and leaves files it writes owned by the same user.
+#
+# Install: see deploy/autodeploy/README.md.
+[Unit]
+Description=LabNexus auto-deploy (redeploy the app tier when master moves)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=%i
+EnvironmentFile=-/etc/labnexus-deploy.env
+StateDirectory=labnexus-deploy
+ExecStart=/opt/labnexus/deploy/autodeploy/labnexus-deploy.sh
+# An image build on the server can take a while; don't let systemd kill it.
+TimeoutStartSec=45min
+# Keep the build from starving the running site.
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

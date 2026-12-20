@@ -253,6 +253,16 @@ docker compose build
 
 Rebuild when `pyproject.toml`, `uv.lock`, `ui/package.json`, or `ui/package-lock.json` change.
 
+### Automatic redeploys from `master`
+
+A production server can redeploy itself: a systemd timer on the server
+fetches `master` every two minutes and, once that commit's **CI** workflow has
+passed (tests, UI build, and a build-and-boot check of every Docker image),
+rebuilds and restarts the app tier, checks `/health`, and rolls back if the new
+version doesn't come up. Nothing is pushed to the server and GitHub holds no
+secret for it. Setup and day-to-day commands:
+[`deploy/autodeploy/README.md`](deploy/autodeploy/README.md).
+
 ### 6. Mail (optional, advanced)
 
 Everything above runs a fully working app **without** email. Skip this step

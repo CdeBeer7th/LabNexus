@@ -148,6 +148,13 @@ ports (`:80`, `:443`, `:465`, `:25`, `:587`, `:993`) and named volumes. `postal-
 is intentionally unpinned so it can be scaled, so it is the one service that can
 still run twice (harmless — Postal locks queued messages — but wasteful).
 
+**Auto-deploy**: the server redeploys the app tier itself when `master` moves
+and the commit's CI run passed — `deploy/autodeploy/labnexus-deploy.sh`, run by
+a systemd timer (see its README). It only ever touches `compose.yml`, never
+passes `--remove-orphans`, and won't roll back past a new migration. The CI
+`docker` job (image builds + api `/health` smoke test) is its gate, so keep it
+blocking.
+
 **Before any destructive compose operation on the mail stack**, check the relay
 queue — `docker exec postal-relay postqueue -p`. `down -v` with mail queued
 discards it.

@@ -32,7 +32,8 @@ def _connection(session: _FakeSession) -> Any:
 async def test_commits_and_closes() -> None:
     session = _FakeSession()
     gen = get_db_session(_connection(session))
-    assert await gen.__anext__() is session
+    yielded: object = await gen.__anext__()
+    assert yielded is session
     with pytest.raises(StopAsyncIteration):
         await gen.__anext__()
     assert session.committed
